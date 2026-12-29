@@ -1,4 +1,4 @@
-# Watchlist — milestone 1
+# Trcker — milestone 1
 Local single-user MERN foundation. Requires Node.js 22.12+ and npm.
 
 From the project root in PowerShell:
