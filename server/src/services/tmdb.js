@@ -33,6 +33,13 @@ export function createTmdb({ token = "", fetcher = fetch } = {}) {
         "TMDB could not be reached. Try again.",
       );
     }
+    if (response.status === 404) {
+      throw new ApiError(
+        404,
+        "TMDB_NOT_FOUND",
+        "The requested content was not found.",
+      );
+    }
     if (!response.ok)
       throw new ApiError(
         response.status === 429 ? 503 : 502,
@@ -82,6 +89,72 @@ export function createTmdb({ token = "", fetcher = fetch } = {}) {
     };
   }
   return {
+    async movieDetails(externalId) {
+      const movie = await request(`/movie/${externalId}`, {
+        append_to_response: "credits,videos",
+      });
+
+      const crew = movie.credits?.crew || [];
+      const cast = movie.credits?.cast || [];
+      const videos = movie.videos?.results || [];
+
+      const trailers = videos.filter(
+        (video) => video.site === "YouTube" && video.type === "Trailer",
+      );
+
+      const trailer =
+        trailers.find((video) => video.official) || trailers[0] || null;
+
+      return {
+        externalId: movie.id,
+        mediaType: "movie",
+        title: movie.title || "Untitled",
+        originalTitle: movie.original_title || "",
+        overview: movie.overview || "",
+        tagline: movie.tagline || "",
+
+        posterPath: movie.poster_path || null,
+        backdropPath: movie.backdrop_path || null,
+
+        releaseDate: movie.release_date || null,
+
+        runtimeMinutes: movie.runtime > 0 ? movie.runtime : null,
+
+        genres: (movie.genres || []).map((genre) => genre.name),
+
+        rating: movie.vote_count > 0 ? movie.vote_average : null,
+
+        voteCount: movie.vote_count || 0,
+
+        status: movie.status || null,
+
+        originalLanguage: movie.original_language || null,
+
+        directors: crew
+          .filter((person) => person.job === "Director")
+          .map((person) => ({
+            externalId: person.id,
+            name: person.name,
+            profilePath: person.profile_path || null,
+          })),
+
+        cast: cast.slice(0, 15).map((person) => ({
+          externalId: person.id,
+          name: person.name,
+          character: person.character || "",
+          profilePath: person.profile_path || null,
+        })),
+
+        trailer: trailer
+          ? {
+              key: trailer.key,
+              name: trailer.name,
+              site: trailer.site,
+              official: trailer.official || false,
+            }
+          : null,
+      };
+    },
     async trending(type) {
       const [data, names] = await Promise.all([
         request(`/trending/${type}/week`),
@@ -92,26 +165,91 @@ export function createTmdb({ token = "", fetcher = fetch } = {}) {
         .map((item) => normalize(item, type, names));
     },
     async search(q, type, page) {
-      const [data, names] = await Promise.all([
-        request(`/search/${type === "all" ? "multi" : type}`, {
-          query: q,
+      const key = JSON.stringify([q, type]);
+      let entry = searches.get(key);
+
+      if (!entry || entry.expires < Date.now()) {
+        entry = {
+          items: [],
+          next: 1,
+          end: 500,
+          expires: Date.now() + 300000,
+          queue: Promise.resolve(),
+        };
+
+        searches.delete(key);
+        searches.set(key, entry);
+
+        if (searches.size > 30) {
+          searches.delete(searches.keys().next().value);
+        }
+      }
+
+      const work = entry.queue.then(async () => {
+        const names = await genres();
+
+        while (entry.items.length < page * 15 + 1 && entry.next <= entry.end) {
+          const data = await request(
+            `/search/${type === "all" ? "multi" : type}`,
+            {
+              query: q,
+              page: entry.next,
+              include_adult: "false",
+            },
+          );
+
+          entry.end = Math.min(data.total_pages, 500);
+
+          entry.items.push(
+            ...data.results
+              .filter(
+                (i) => type !== "all" || ["movie", "tv"].includes(i.media_type),
+              )
+              .map((i) =>
+                normalize(i, type === "all" ? i.media_type : type, names),
+              ),
+          );
+
+          entry.upstreamTotal = Math.min(
+            data.total_results ?? entry.end * 20,
+            10000,
+          );
+
+          entry.scanned = (entry.scanned || 0) + data.results.length;
+
+          entry.next++;
+        }
+
+        const exhausted = entry.next > entry.end;
+
+        const ratio = entry.scanned ? entry.items.length / entry.scanned : 0;
+
+        const estimatedResults = Math.max(
+          entry.items.length,
+          Math.round((entry.upstreamTotal || 0) * ratio),
+        );
+
+        const totalResults = exhausted
+          ? entry.items.length
+          : type !== "all"
+            ? entry.upstreamTotal
+            : null;
+
+        return {
+          items: entry.items.slice((page - 1) * 15, page * 15),
           page,
-          include_adult: "false",
-        }),
-        genres(),
-      ]);
-      return {
-        items: data.results
-          .filter(
-            (i) => type !== "all" || ["movie", "tv"].includes(i.media_type),
-          )
-          .map((i) =>
-            normalize(i, type === "all" ? i.media_type : type, names),
-          ),
-        page: data.page,
-        totalPages: Math.min(data.total_pages, 500),
-        totalResults: data.total_results,
-      };
+          pageSize: 15,
+          hasNext: entry.items.length > page * 15,
+          totalResults,
+          totalPages:
+            totalResults !== null ? Math.ceil(totalResults / 15) : null,
+          estimatedTotalPages:
+            totalResults === null ? Math.ceil(estimatedResults / 15) : null,
+        };
+      });
+
+      entry.queue = work.catch(() => {});
+      return work;
     },
   };
 }

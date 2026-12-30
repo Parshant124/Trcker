@@ -1,14 +1,31 @@
 import React, { useEffect, useState } from "react";
+import {
+  Link,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
+import { useLibrary } from "../context/LibraryContext.jsx";
+
 export async function getData(path, signal) {
   const res = await fetch("/api/v1/discover/" + path, { signal });
   const body = await res.json();
   if (!res.ok) throw Error(body.error?.message || "Request failed");
   return body;
 }
-function MediaCard({ item }) {
+
+
+export function MediaCard({ item }) {
   const [broken, setBroken] = useState(false);
-  return (
-    <article className="media-card">
+
+  const { findMovie } = useLibrary();
+
+  const isMovie = item.mediaType === "movie";
+
+  const saved = isMovie ? findMovie(item.externalId) : null;
+
+  const content = (
+    <>
       <div className="poster">
         {item.posterPath && !broken ? (
           <img
@@ -21,25 +38,52 @@ function MediaCard({ item }) {
           <span>Poster unavailable</span>
         )}
       </div>
+
       <div className="media-info">
-        <span className="tag">
-          {item.mediaType === "movie" ? "Movie" : "Series"}
-        </span>
+        <span className="tag">{isMovie ? "Movie" : "Series"}</span>
+
+        {saved?.isWatched ? (
+          <span className="card-status watched-status">✓ Watched</span>
+        ) : saved?.inWatchlist ? (
+          <span className="card-status">+ Watchlist</span>
+        ) : null}
+
         <h3>{item.title}</h3>
+
         <p className="muted">
-          {item.releaseDate?.slice(0, 4) || "Unknown year"} ·{" "}
+          {item.releaseDate?.slice(0, 4) || "Unknown year"}
+          {" · "}
           {item.rating == null ? "Not rated" : `★ ${item.rating.toFixed(1)}`}
         </p>
+
         <p className="genres">
-          {item.genres.join(" · ") || "Genre unavailable"}
+          {item.genres?.join(" · ") || "Genre unavailable"}
         </p>
+
         <p className="overview">
           {item.overview || "No description available."}
         </p>
       </div>
+    </>
+  );
+
+  return (
+    <article className="media-card">
+      {isMovie ? (
+        <Link
+          className="media-link"
+          to={`/movie/${item.externalId}`}
+          aria-label={`View ${item.title} details`}
+        >
+          {content}
+        </Link>
+      ) : (
+        content
+      )}
     </article>
   );
 }
+
 function Results({ state, retry }) {
   if (state.loading)
     return (
@@ -93,22 +137,47 @@ function Trending({ type, title }) {
   );
 }
 export function Search() {
-  const [input, setInput] = useState("");
-  const [type, setType] = useState("all");
-  const [search, setSearch] = useState({ q: "", page: 1, type: "all" });
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const params = new URLSearchParams(location.search);
+
+  const q = location.pathname === "/search" ? params.get("q") || "" : "";
+
+  const selected =
+    location.pathname === "/search" ? params.get("type") || "all" : "all";
+
+  const [input, setInput] = useState(q);
+  const [type, setType] = useState(selected);
+
   useEffect(() => {
-    const timer = setTimeout(
-      () => setSearch({ q: input.trim(), page: 1, type }),
-      350,
-    );
+    setInput(q);
+    setType(selected);
+  }, [location.key]);
+
+  useEffect(() => {
+    if (input.trim() === q && type === selected) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      if (input.trim()) {
+        navigate(
+          "/search?" +
+            new URLSearchParams({
+              q: input.trim(),
+              type,
+              page: 1,
+            }),
+        );
+      } else if (location.pathname === "/search") {
+        navigate("/");
+      }
+    }, 350);
+
     return () => clearTimeout(timer);
-  }, [input, type]);
-  const path = search.q
-    ? "search?" +
-      new URLSearchParams({ q: search.q, type: search.type, page: search.page })
-    : null;
-  const [state, retry] = useDiscovery(path);
-  const pending = input.trim() !== search.q || type !== search.type;
+  }, [input, type, q, selected, location.key, navigate]);
+
   return (
     <section className="search-section">
       <div className="search-controls">
@@ -119,6 +188,7 @@ export function Search() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
         />
+
         <select
           aria-label="Content type"
           value={type}
@@ -129,40 +199,61 @@ export function Search() {
           <option value="tv">Series</option>
         </select>
       </div>
-      {input.trim() && (
-        <div className="discovery-section">
-          <h2>Search results</h2>
-          {pending ? (
-            <p role="status">Searching…</p>
-          ) : (
-            <>
-              <Results state={state} retry={retry} />
-              {!state.loading && !state.error && state.meta?.totalPages > 0 && (
-                <div className="pagination">
-                  <button
-                    disabled={search.page <= 1}
-                    onClick={() =>
-                      setSearch((s) => ({ ...s, page: s.page - 1 }))
-                    }
-                  >
-                    Previous
-                  </button>
-                  <span>
-                    Page {search.page} of {state.meta.totalPages}
-                  </span>
-                  <button
-                    disabled={search.page >= state.meta.totalPages}
-                    onClick={() =>
-                      setSearch((s) => ({ ...s, page: s.page + 1 }))
-                    }
-                  >
-                    Next
-                  </button>
-                </div>
-              )}
-            </>
+    </section>
+  );
+}
+export function SearchResults() {
+  const [params, setParams] = useSearchParams();
+
+  const q = params.get("q") || "";
+  const type = params.get("type") || "all";
+  const page = Math.max(1, Number(params.get("page")) || 1);
+
+  const path = q ? "search?" + new URLSearchParams({ q, type, page }) : null;
+
+  const [state, retry] = useDiscovery(path);
+
+  function go(next) {
+    setParams({ q, type, page: next });
+    window.scrollTo(0, 0);
+  }
+
+  return (
+    <section className="discovery-section">
+      <h1>Search results</h1>
+
+      {q ? (
+        <>
+          <p className="muted">Results for “{q}”</p>
+
+          <Results state={state} retry={retry} />
+
+          {!state.loading && !state.error && state.meta && (
+            <div className="pagination">
+              <button disabled={page <= 1} onClick={() => go(page - 1)}>
+                Previous
+              </button>
+
+              <span>
+                Page {page}
+                {state.meta.totalPages != null
+                  ? ` of ${Math.max(1, state.meta.totalPages)}`
+                  : state.meta.estimatedTotalPages != null
+                    ? ` of ~${state.meta.estimatedTotalPages}`
+                    : ""}
+              </span>
+
+              <button
+                disabled={!state.meta.hasNext}
+                onClick={() => go(page + 1)}
+              >
+                Next
+              </button>
+            </div>
           )}
-        </div>
+        </>
+      ) : (
+        <p className="muted">Enter a title to search.</p>
       )}
     </section>
   );

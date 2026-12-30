@@ -1,5 +1,8 @@
 import express from "express";
 import { createTmdb, ApiError } from "./services/tmdb.js";
+import { createLibraryRouter } from "./routes/library.js";
+import { createLibrary } from "./services/library.js";
+
 export function createApp({
   databaseStatus = () => "not configured",
   tmdb = createTmdb({ token: process.env.TMDB_READ_ACCESS_TOKEN }),
@@ -29,48 +32,81 @@ export function createApp({
       typeof page !== "string" ||
       !/^\d+$/.test(page) ||
       Number(page) < 1 ||
-      Number(page) > 500
+      Number(page) > 667
     )
       throw new ApiError(
         400,
         "INVALID_QUERY",
-        "Provide a search query, valid type and page (1–500).",
+        "Provide a search query, valid type and page (1–667).",
       );
     const { items, ...meta } = await tmdb.search(q.trim(), type, Number(page));
     res.json({ success: true, data: items, meta });
   });
+
+  const library = createLibrary({ tmdb });
+
+  app.get("/api/v1/discover/movie/:externalId", async (req, res) => {
+    const externalId = Number(req.params.externalId);
+
+    if (
+      !/^\d+$/.test(req.params.externalId) ||
+      !Number.isSafeInteger(externalId) ||
+      externalId < 1
+    ) {
+      throw new ApiError(400, "INVALID_ID", "Invalid TMDB movie ID.");
+    }
+
+    const movie = await tmdb.movieDetails(externalId);
+
+    const saved =
+      databaseStatus() === "connected"
+        ? await library.findByExternalId(externalId)
+        : null;
+
+    res.json({
+      success: true,
+      data: {
+        ...movie,
+        library: saved
+          ? {
+              id: saved._id,
+              inWatchlist: saved.inWatchlist,
+              isWatched: saved.isWatched,
+              watchedAt: saved.watchedAt,
+            }
+          : null,
+      },
+    });
+  });
+
+  app.use("/api/v1/library", createLibraryRouter({ tmdb }));
+
   app.use((_req, res) =>
-    res
-      .status(404)
-      .json({
-        success: false,
-        error: { code: "NOT_FOUND", message: "Route not found" },
-      }),
+    res.status(404).json({
+      success: false,
+      error: { code: "NOT_FOUND", message: "Route not found" },
+    }),
   );
   app.use((err, _req, res, _next) => {
     if (err instanceof ApiError)
-      return res
-        .status(err.status)
-        .json({
-          success: false,
-          error: { code: err.code, message: err.message },
-        });
+      return res.status(err.status).json({
+        success: false,
+        error: { code: err.code, message: err.message },
+      });
     const status =
       err.type === "entity.parse.failed"
         ? 400
         : err.type === "entity.too.large"
           ? 413
           : 500;
-    res
-      .status(status)
-      .json({
-        success: false,
-        error: {
-          code: status === 500 ? "INTERNAL_ERROR" : "INVALID_REQUEST",
-          message:
-            status === 500 ? "Unexpected server error" : "Invalid request body",
-        },
-      });
+    res.status(status).json({
+      success: false,
+      error: {
+        code: status === 500 ? "INTERNAL_ERROR" : "INVALID_REQUEST",
+        message:
+          status === 500 ? "Unexpected server error" : "Invalid request body",
+      },
+    });
   });
   return app;
 }

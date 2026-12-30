@@ -2,7 +2,11 @@ import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, NavLink, Route, Routes } from "react-router-dom";
 import "./style.css";
-import { Discovery, Search } from "./components/Discovery.jsx";
+import { Discovery, Search, SearchResults } from "./components/Discovery.jsx";
+import { LibraryProvider } from "./context/LibraryContext.jsx";
+import { MovieDetails } from "./pages/MovieDetails.jsx";
+import { LibraryPage } from "./pages/LibraryPage.jsx";
+
 function Home() {
   const [health, setHealth] = useState(null);
   const [error, setError] = useState(false);
@@ -72,11 +76,16 @@ function App() {
         <Search />
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/search" element={<SearchResults />} />
           <Route
             path="/watchlist"
-            element={<Placeholder title="Watchlist" />}
+            element={<LibraryPage key="watchlist" view="watchlist" />}
           />
-          <Route path="/watched" element={<Placeholder title="Watched" />} />
+          <Route
+            path="/watched"
+            element={<LibraryPage key="watched" view="watched" />}
+          />
+          <Route path="/movie/:externalId" element={<MovieDetails />} />
           <Route path="*" element={<Placeholder title="Page not found" />} />
         </Routes>
         <footer>
@@ -87,8 +96,11 @@ function App() {
     </>
   );
 }
+
 createRoot(document.getElementById("root")).render(
   <BrowserRouter>
-    <App />
+    <LibraryProvider>
+      <App />
+    </LibraryProvider>
   </BrowserRouter>,
 );
