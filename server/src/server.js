@@ -7,5 +7,5 @@ if (config.MONGODB_URI) {
   catch { console.error('MongoDB connection failed. Check credentials and Atlas network access.'); process.exit(1); }
 }
 const app = createApp({ databaseStatus: () => !config.MONGODB_URI ? 'not configured' : mongoose.connection.readyState === 1 ? 'connected' : 'disconnected' });
-const server = app.listen(config.PORT, '127.0.0.1', () => console.log(`Watchlist API: http://127.0.0.1:${config.PORT}`));
+const server = app.listen(config.PORT, '127.0.0.1', () => console.log(`Trcker API: http://127.0.0.1:${config.PORT}`));
 for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => { server.close(async () => { await mongoose.disconnect(); process.exit(0); }); });
