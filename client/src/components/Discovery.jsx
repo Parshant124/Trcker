@@ -42,11 +42,19 @@ export function MediaCard({ item }) {
       <div className="media-info">
         <span className="tag">{isMovie ? "Movie" : "Series"}</span>
 
-        {saved?.isWatched ? (
-          <span className="card-status watched-status">✓ Watched</span>
-        ) : saved?.inWatchlist ? (
-          <span className="card-status">+ Watchlist</span>
-        ) : null}
+        <div className="card-status-group">
+          {saved?.inWatchlist && (
+            <span className="card-status">✓ Watchlist</span>
+          )}
+
+          {saved?.isWatched && (
+            <span className="card-status watched-status">✓ Watched</span>
+          )}
+
+          {saved?.inWatchlist && !saved?.isWatched && (
+            <span className="card-status pending-status">Pending</span>
+          )}
+        </div>
 
         <h3>{item.title}</h3>
 

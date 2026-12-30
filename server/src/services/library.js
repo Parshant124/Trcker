@@ -66,7 +66,6 @@ export function createLibrary({ tmdb }) {
 
       if (view === "watchlist") {
         filter.inWatchlist = true;
-        filter.isWatched = false;
       }
 
       if (view === "watched") {

@@ -18,15 +18,19 @@ export function LibraryPage({ view }) {
   const [query, setQuery] = useState("");
   const [genre, setGenre] = useState("all");
   const [sort, setSort] = useState("recent");
+  const [status, setStatus] = useState("all");
+
+  const hasActiveFilters =
+    query.trim() !== "" ||
+    genre !== "all" ||
+    (!isWatchedView && status !== "all");
 
   const library = useMemo(
     () =>
       items.filter(
         (item) =>
           item.mediaType === "movie" &&
-          (isWatchedView
-            ? item.isWatched
-            : item.inWatchlist && !item.isWatched),
+          (isWatchedView ? item.isWatched : item.inWatchlist),
       ),
     [items, isWatchedView],
   );
@@ -36,19 +40,29 @@ export function LibraryPage({ view }) {
     [library],
   );
 
-  const statistics = useMemo(
-    () => ({
+  const statistics = useMemo(() => {
+    const pending = library.filter((item) => !item.isWatched);
+
+    const completed = library.filter((item) => item.isWatched);
+
+    const sumRuntime = (items) =>
+      items.reduce((sum, item) => sum + (item.runtimeMinutes || 0), 0);
+
+    return {
       count: library.length,
-
-      minutes: library.reduce(
-        (sum, item) => sum + (item.runtimeMinutes || 0),
-        0,
-      ),
-
+      minutes: sumRuntime(library),
+      pendingCount: pending.length,
+      pendingMinutes: sumRuntime(pending),
+      watchedCount: completed.length,
+      watchedMinutes: sumRuntime(completed),
       unknown: library.filter((item) => item.runtimeMinutes == null).length,
-    }),
-    [library],
-  );
+      pendingUnknown: pending.filter((item) => item.runtimeMinutes == null)
+        .length,
+      completion: library.length
+        ? Math.round((completed.length / library.length) * 100)
+        : 0,
+    };
+  }, [library]);
 
   const visible = useMemo(() => {
     const normalized = query.trim().toLowerCase();
@@ -56,7 +70,11 @@ export function LibraryPage({ view }) {
     const result = library.filter(
       (item) =>
         item.title.toLowerCase().includes(normalized) &&
-        (genre === "all" || item.genres.includes(genre)),
+        (genre === "all" || item.genres.includes(genre)) &&
+        (isWatchedView ||
+          status === "all" ||
+          (status === "watched" && item.isWatched) ||
+          (status === "pending" && !item.isWatched)),
     );
 
     function compareNullable(a, b) {
@@ -87,7 +105,29 @@ export function LibraryPage({ view }) {
         }
       }
     });
-  }, [library, query, genre, sort, isWatchedView]);
+  }, [library, query, genre, sort, status, isWatchedView]);
+
+  const filteredStatistics = useMemo(() => {
+    const pending = visible.filter((item) => !item.isWatched);
+
+    const sumRuntime = (items) =>
+      items.reduce((sum, item) => sum + (item.runtimeMinutes || 0), 0);
+
+    return {
+      count: visible.length,
+
+      minutes: sumRuntime(visible),
+
+      pendingCount: pending.length,
+
+      pendingMinutes: sumRuntime(pending),
+
+      unknown: visible.filter((item) => item.runtimeMinutes == null).length,
+
+      pendingUnknown: pending.filter((item) => item.runtimeMinutes == null)
+        .length,
+    };
+  }, [visible]);
 
   const title = isWatchedView ? "Watched" : "Watchlist";
 
@@ -123,13 +163,15 @@ export function LibraryPage({ view }) {
       <p className="muted">
         {isWatchedView
           ? "Movies you have completed."
-          : "Movies waiting to be watched."}
+          : "Your tracked movies, including completed and pending titles."}
       </p>
+
+      <h2 className="stats-heading">Overall Statistics</h2>
 
       <div className="library-stats">
         <div className="stat-card">
           <p className="muted">
-            {isWatchedView ? "Movies watched" : "Movies remaining"}
+            {isWatchedView ? "Movies watched" : "Total movies"}
           </p>
 
           <strong>{statistics.count}</strong>
@@ -137,7 +179,7 @@ export function LibraryPage({ view }) {
 
         <div className="stat-card">
           <p className="muted">
-            {isWatchedView ? "Total watched duration" : "Remaining duration"}
+            {isWatchedView ? "Total watched duration" : "Total duration"}
           </p>
 
           <strong>{formatDuration(statistics.minutes)}</strong>
@@ -149,7 +191,50 @@ export function LibraryPage({ view }) {
             </small>
           )}
         </div>
+
+        {!isWatchedView && (
+          <>
+            <div className="stat-card pending-stat">
+              <p className="muted">Pending movies</p>
+
+              <strong>{statistics.pendingCount}</strong>
+            </div>
+
+            <div className="stat-card pending-stat">
+              <p className="muted">Pending duration</p>
+
+              <strong>{formatDuration(statistics.pendingMinutes)}</strong>
+
+              {statistics.pendingUnknown > 0 && (
+                <small className="muted">
+                  Excludes {statistics.pendingUnknown}
+                  {" unknown runtime(s)"}
+                </small>
+              )}
+            </div>
+          </>
+        )}
       </div>
+
+      {!isWatchedView && (
+        <div className="library-progress">
+          <div className="progress-label">
+            <span>Watchlist completion</span>
+
+            <span>
+              {statistics.watchedCount} of {statistics.count} watched
+              {" · "}
+              {statistics.completion}%
+            </span>
+          </div>
+
+          <progress
+            aria-label="Watchlist completion"
+            value={statistics.completion}
+            max={100}
+          />
+        </div>
+      )}
 
       <div className="library-filters">
         <input
@@ -172,6 +257,20 @@ export function LibraryPage({ view }) {
             </option>
           ))}
         </select>
+
+        {!isWatchedView && (
+          <select
+            aria-label="Filter by watched status"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
+          >
+            <option value="all">All statuses</option>
+
+            <option value="pending">Pending</option>
+
+            <option value="watched">Watched</option>
+          </select>
+        )}
 
         <select
           aria-label="Sort library"
@@ -196,11 +295,72 @@ export function LibraryPage({ view }) {
             setQuery("");
             setGenre("all");
             setSort("recent");
+            setStatus("all");
           }}
         >
           Reset filters
         </button>
       </div>
+
+      {hasActiveFilters && (
+        <section className="filtered-statistics">
+          <h2 className="stats-heading">Filtered Statistics</h2>
+
+          <p className="muted">Based on your current search and filters.</p>
+
+          <div className="library-stats filtered-stats">
+            <div className="stat-card">
+              <p className="muted">
+                {isWatchedView ? "Matching watched movies" : "Matching movies"}
+              </p>
+
+              <strong>{filteredStatistics.count}</strong>
+            </div>
+
+            <div className="stat-card">
+              <p className="muted">
+                {isWatchedView
+                  ? "Matching watched duration"
+                  : "Matching total duration"}
+              </p>
+
+              <strong>{formatDuration(filteredStatistics.minutes)}</strong>
+
+              {filteredStatistics.unknown > 0 && (
+                <small className="muted">
+                  Excludes {filteredStatistics.unknown}
+                  {" unknown runtime(s)"}
+                </small>
+              )}
+            </div>
+
+            {!isWatchedView && (
+              <>
+                <div className="stat-card pending-stat">
+                  <p className="muted">Matching pending movies</p>
+
+                  <strong>{filteredStatistics.pendingCount}</strong>
+                </div>
+
+                <div className="stat-card pending-stat">
+                  <p className="muted">Matching pending duration</p>
+
+                  <strong>
+                    {formatDuration(filteredStatistics.pendingMinutes)}
+                  </strong>
+
+                  {filteredStatistics.pendingUnknown > 0 && (
+                    <small className="muted">
+                      Excludes {filteredStatistics.pendingUnknown}
+                      {" unknown runtime(s)"}
+                    </small>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        </section>
+      )}
 
       <p className="muted result-count">
         Showing {visible.length} of {library.length}
