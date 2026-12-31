@@ -6,6 +6,7 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { useLibrary } from "../context/LibraryContext.jsx";
+import { QuickTrackingActions } from "./QuickTrackingActions.jsx";
 
 export async function getData(path, signal) {
   const res = await fetch("/api/v1/discover/" + path, { signal });
@@ -14,7 +15,7 @@ export async function getData(path, signal) {
   return body;
 }
 
-export function MediaCard({ item }) {
+export function MediaCard({ item, showQuickActions = false }) {
   const [broken, setBroken] = useState(false);
 
   const { findMovie, findSeries } = useLibrary();
@@ -118,6 +119,12 @@ export function MediaCard({ item }) {
       >
         {content}
       </Link>
+      {showQuickActions && (
+        <QuickTrackingActions
+          key={`${item.mediaType}-${item.externalId}`}
+          item={item}
+        />
+      )}
     </article>
   );
 }
@@ -140,7 +147,11 @@ function Results({ state, retry }) {
   return (
     <div className="media-grid">
       {state.items.map((item) => (
-        <MediaCard key={`${item.mediaType}-${item.externalId}`} item={item} />
+        <MediaCard
+          key={`${item.mediaType}-${item.externalId}`}
+          item={item}
+          showQuickActions
+        />
       ))}
     </div>
   );

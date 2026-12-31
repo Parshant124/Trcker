@@ -1,14 +1,10 @@
 import React, { useEffect, useState, useRef } from "react";
-
 import { Link, useParams, useSearchParams } from "react-router-dom";
-
 import { api, imageUrl, formatDuration } from "../services/api.js";
-
 import { useLibrary } from "../context/LibraryContext.jsx";
-
 import { SeriesProgress, episodeCode } from "../components/SeriesProgress.jsx";
-
 import { EpisodeCard } from "../components/EpisodeCard.jsx";
+import { CumulativeSeasonAction } from "../components/CumulativeSeasonAction.jsx";
 
 export function SeriesDetails() {
   const { externalId } = useParams();
@@ -36,25 +32,18 @@ function SeriesDetailsContent({ externalId }) {
   const saved = findSeries(externalId);
 
   const [seriesState, setSeriesState] = useState({ loading: true });
-
   const [seasonState, setSeasonState] = useState({ loading: true });
-
   const [seriesVersion, setSeriesVersion] = useState(0);
-
   const [seasonVersion, setSeasonVersion] = useState(0);
-
   const [busy, setBusy] = useState(false);
-
   const [actionError, setActionError] = useState(null);
-
   const [showTrailer, setShowTrailer] = useState(false);
-
+  const [attempt, setAttempt] = useState(0);
   const actionLock = useRef(false);
 
   const series = seriesState.data;
 
   const requestedSeason = Number(params.get("season"));
-
   const requestedEpisode = Number(params.get("episode"));
 
   const selectedSeason =
@@ -124,7 +113,7 @@ function SeriesDetailsContent({ externalId }) {
       });
 
     return () => controller.abort();
-  }, [externalId, selectedSeason, seasonVersion]);
+  }, [externalId, selectedSeason, seasonVersion, attempt]);
 
   // Scroll to a requested episode only
   // after its season has finished loading.
@@ -613,6 +602,12 @@ function SeriesDetailsContent({ externalId }) {
               >
                 Reset season progress
               </button>
+
+              <CumulativeSeasonAction
+                externalId={externalId}
+                seasonNumber={selectedSeason}
+                onUpdated={() => setAttempt((value) => value + 1)}
+              />
             </div>
 
             <div className="episode-list">

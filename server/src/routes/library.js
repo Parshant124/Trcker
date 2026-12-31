@@ -221,6 +221,23 @@ export function createLibraryRouter({ tmdb }) {
     });
   });
 
+  router.patch(
+    "/:id/seasons/:seasonNumber/progress-through",
+    async (req, res) => {
+      const seasonNumber = parseSeason(req.params.seasonNumber);
+
+      const data = await series.setSeasonsThroughWatched(
+        req.params.id,
+        seasonNumber,
+      );
+
+      res.json({
+        success: true,
+        data,
+      });
+    },
+  );
+
   router.patch("/:id/progress", async (req, res) => {
     const body = validate(watchedSchema, req.body);
 

@@ -278,10 +278,12 @@ export function createSeriesLibrary({ tmdb }) {
 
         const selected = episodes.filter(
           (episode) =>
-            (selector.seasonNumber == null ||
+            (selector.seasonNumber === undefined ||
               episode.seasonNumber === selector.seasonNumber) &&
-            (selector.episodeId == null ||
-              String(episode._id) === selector.episodeId),
+            (selector.episodeId === undefined ||
+              String(episode._id) === selector.episodeId) &&
+            (selector.throughSeason === undefined ||
+              episode.seasonNumber <= selector.throughSeason),
         );
 
         if (selector.episodeId != null && !selected.length) {
@@ -530,6 +532,20 @@ export function createSeriesLibrary({ tmdb }) {
 
     async setSeasonWatched(id, seasonNumber, value) {
       return updateProgress(id, value, { seasonNumber });
+    },
+
+    async setSeasonsThroughWatched(id, seasonNumber) {
+      if (!Number.isSafeInteger(seasonNumber) || seasonNumber < 1) {
+        throw new ApiError(
+          400,
+          "INVALID_SEASON",
+          "Season number must be a positive integer.",
+        );
+      }
+
+      return updateProgress(id, true, {
+        throughSeason: seasonNumber,
+      });
     },
 
     async setSeriesWatched(id, value) {
