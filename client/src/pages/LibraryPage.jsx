@@ -4,11 +4,149 @@ import { Link } from "react-router-dom";
 
 import { useLibrary } from "../context/LibraryContext.jsx";
 
-import { formatDuration } from "../services/api.js";
-
 import { MediaCard } from "../components/Discovery.jsx";
 
 import { MovieActions } from "../components/MovieActions.jsx";
+
+import { SeriesLibraryActions } from "../components/SeriesLibraryActions.jsx";
+
+import { LibraryStatistics } from "../components/LibraryStatistics.jsx";
+
+import { DurationValue } from "../components/SeriesProgress.jsx";
+
+import {
+  calculateLibraryStats,
+  hasWatched,
+  hasPending,
+  getProgressStatus,
+  getItemDuration,
+  getCompletion,
+  getLastWatchedAt,
+} from "../utils/libraryStats.js";
+
+function timestamp(value) {
+  if (!value) return 0;
+
+  const result = new Date(value).getTime();
+
+  return Number.isFinite(result) ? result : 0;
+}
+
+function compareDuration(a, b, mode) {
+  const first = getItemDuration(a, mode);
+  const second = getItemDuration(b, mode);
+
+  const firstUnknown =
+    !first || (first.unknownCount > 0 && first.minutes === 0);
+
+  const secondUnknown =
+    !second || (second.unknownCount > 0 && second.minutes === 0);
+
+  if (firstUnknown && !secondUnknown) {
+    return 1;
+  }
+
+  if (!firstUnknown && secondUnknown) {
+    return -1;
+  }
+
+  return (second?.minutes || 0) - (first?.minutes || 0);
+}
+
+function matchesProgress(item, status) {
+  if (status === "all") return true;
+
+  if (status === "pending") {
+    return hasPending(item);
+  }
+
+  if (status === "watched") {
+    return hasWatched(item);
+  }
+
+  const progressStatus = getProgressStatus(item);
+
+  const statuses = {
+    not_started: "Not Started",
+    in_progress: "In Progress",
+    caught_up: "Caught Up",
+    completed: "Completed",
+    not_released: "Not Released",
+  };
+
+  return progressStatus === statuses[status];
+}
+
+function LibraryCard({ item, view }) {
+  const isMovie = item.mediaType === "movie";
+  const isWatchedView = view === "watched";
+
+  return (
+    <div className="library-item">
+      <MediaCard item={item} />
+
+      <div className="library-card-meta combined-card-meta">
+        {!isMovie && item.progress && (
+          <div className="card-episode-counts">
+            <div>
+              <span>Released episodes</span>
+              <strong>{item.progress.totalEpisodes}</strong>
+            </div>
+
+            <div>
+              <span>Watched episodes</span>
+              <strong className="watched-status">
+                {item.progress.watchedEpisodes}
+              </strong>
+            </div>
+
+            <div>
+              <span>Pending episodes</span>
+              <strong className="pending-status">
+                {item.progress.pendingEpisodes}
+              </strong>
+            </div>
+          </div>
+        )}
+
+        {!isWatchedView && (
+          <div className="card-duration-row">
+            <span className="muted">Total duration</span>
+
+            <DurationValue duration={getItemDuration(item, "total")} />
+          </div>
+        )}
+
+        <div className="card-duration-row">
+          <span className="muted">Watched duration</span>
+
+          <DurationValue duration={getItemDuration(item, "watched")} />
+        </div>
+
+        {!isWatchedView && (
+          <div className="card-duration-row">
+            <span className="muted">Pending duration</span>
+
+            <DurationValue duration={getItemDuration(item, "pending")} />
+          </div>
+        )}
+
+        {getLastWatchedAt(item) && (
+          <small className="muted">
+            Last watched:{" "}
+            {new Date(getLastWatchedAt(item)).toLocaleDateString()}
+          </small>
+        )}
+      </div>
+
+      {isMovie ? (
+        <MovieActions externalId={item.externalId} compact />
+      ) : (
+        <SeriesLibraryActions item={item} />
+      )}
+    </div>
+  );
+}
 
 export function LibraryPage({ view }) {
   const { items, loading, error, refresh } = useLibrary();
@@ -16,390 +154,308 @@ export function LibraryPage({ view }) {
   const isWatchedView = view === "watched";
 
   const [query, setQuery] = useState("");
+  const [mediaType, setMediaType] = useState("all");
+
   const [genre, setGenre] = useState("all");
-  const [sort, setSort] = useState("recent");
   const [status, setStatus] = useState("all");
+
+  const [sort, setSort] = useState(
+    isWatchedView ? "recently_watched" : "recent",
+  );
 
   const hasActiveFilters =
     query.trim() !== "" ||
+    mediaType !== "all" ||
     genre !== "all" ||
-    (!isWatchedView && status !== "all");
+    status !== "all";
 
-  const library = useMemo(
-    () =>
-      items.filter(
-        (item) =>
-          item.mediaType === "movie" &&
-          (isWatchedView ? item.isWatched : item.inWatchlist),
-      ),
-    [items, isWatchedView],
-  );
+  // Determine membership independently
+  // of search, filters and sorting.
+  const library = useMemo(() => {
+    return items.filter((item) => {
+      if (item.mediaType !== "movie" && item.mediaType !== "tv") {
+        return false;
+      }
 
-  const genres = useMemo(
-    () => [...new Set(library.flatMap((item) => item.genres || []))].sort(),
-    [library],
-  );
+      return isWatchedView ? hasWatched(item) : item.inWatchlist;
+    });
+  }, [items, isWatchedView]);
 
-  const statistics = useMemo(() => {
-    const pending = library.filter((item) => !item.isWatched);
-
-    const completed = library.filter((item) => item.isWatched);
-
-    const sumRuntime = (items) =>
-      items.reduce((sum, item) => sum + (item.runtimeMinutes || 0), 0);
-
-    return {
-      count: library.length,
-      minutes: sumRuntime(library),
-      pendingCount: pending.length,
-      pendingMinutes: sumRuntime(pending),
-      watchedCount: completed.length,
-      watchedMinutes: sumRuntime(completed),
-      unknown: library.filter((item) => item.runtimeMinutes == null).length,
-      pendingUnknown: pending.filter((item) => item.runtimeMinutes == null)
-        .length,
-      completion: library.length
-        ? Math.round((completed.length / library.length) * 100)
-        : 0,
-    };
+  const genres = useMemo(() => {
+    return [...new Set(library.flatMap((item) => item.genres || []))].sort(
+      (a, b) => a.localeCompare(b),
+    );
   }, [library]);
 
+  // Overall statistics ignore all filters.
+  const statistics = useMemo(() => calculateLibraryStats(library), [library]);
+
+  // Apply search and filters together.
+  const filtered = useMemo(() => {
+    const search = query.trim().toLowerCase();
+
+    return library.filter((item) => {
+      const matchesQuery = item.title.toLowerCase().includes(search);
+
+      const matchesType = mediaType === "all" || item.mediaType === mediaType;
+
+      const matchesGenre = genre === "all" || item.genres?.includes(genre);
+
+      return (
+        matchesQuery &&
+        matchesType &&
+        matchesGenre &&
+        matchesProgress(item, status)
+      );
+    });
+  }, [library, query, mediaType, genre, status]);
+
+  // Filtered statistics are independent
+  // of the selected sorting order.
+  const filteredStatistics = useMemo(
+    () => calculateLibraryStats(filtered),
+    [filtered],
+  );
+
   const visible = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
+    return [...filtered].sort((a, b) => {
+      let result = 0;
 
-    const result = library.filter(
-      (item) =>
-        item.title.toLowerCase().includes(normalized) &&
-        (genre === "all" || item.genres.includes(genre)) &&
-        (isWatchedView ||
-          status === "all" ||
-          (status === "watched" && item.isWatched) ||
-          (status === "pending" && !item.isWatched)),
-    );
-
-    function compareNullable(a, b) {
-      if (a == null && b == null) return 0;
-      if (a == null) return 1;
-      if (b == null) return -1;
-      return b - a;
-    }
-
-    return result.sort((a, b) => {
       switch (sort) {
         case "title":
-          return a.title.localeCompare(b.title);
+          result = a.title.localeCompare(b.title);
+          break;
+
+        case "title_desc":
+          result = b.title.localeCompare(a.title);
+          break;
 
         case "rating":
-          return compareNullable(a.rating, b.rating);
+          result = (b.rating ?? -1) - (a.rating ?? -1);
+          break;
 
         case "runtime":
-          return compareNullable(a.runtimeMinutes, b.runtimeMinutes);
+          result = compareDuration(a, b, isWatchedView ? "watched" : "total");
+          break;
+
+        case "pending_runtime":
+          result = compareDuration(a, b, "pending");
+          break;
+
+        case "watched_runtime":
+          result = compareDuration(a, b, "watched");
+          break;
+
+        case "completion":
+          result = getCompletion(b) - getCompletion(a);
+          break;
 
         case "release":
-          return (b.releaseDate || "").localeCompare(a.releaseDate || "");
+          result = timestamp(b.releaseDate) - timestamp(a.releaseDate);
+          break;
 
-        default: {
-          const field = isWatchedView ? "watchedAt" : "addedAt";
+        case "recently_watched":
+          result =
+            timestamp(getLastWatchedAt(b)) - timestamp(getLastWatchedAt(a));
+          break;
 
-          return new Date(b[field] || 0) - new Date(a[field] || 0);
-        }
+        case "oldest":
+          result = timestamp(a.addedAt) - timestamp(b.addedAt);
+          break;
+
+        case "recent":
+        default:
+          result = timestamp(b.addedAt) - timestamp(a.addedAt);
       }
+
+      return (
+        result ||
+        a.title.localeCompare(b.title) ||
+        String(a._id).localeCompare(String(b._id))
+      );
     });
-  }, [library, query, genre, sort, status, isWatchedView]);
+  }, [filtered, sort, isWatchedView]);
 
-  const filteredStatistics = useMemo(() => {
-    const pending = visible.filter((item) => !item.isWatched);
-
-    const sumRuntime = (items) =>
-      items.reduce((sum, item) => sum + (item.runtimeMinutes || 0), 0);
-
-    return {
-      count: visible.length,
-
-      minutes: sumRuntime(visible),
-
-      pendingCount: pending.length,
-
-      pendingMinutes: sumRuntime(pending),
-
-      unknown: visible.filter((item) => item.runtimeMinutes == null).length,
-
-      pendingUnknown: pending.filter((item) => item.runtimeMinutes == null)
-        .length,
-    };
-  }, [visible]);
-
-  const title = isWatchedView ? "Watched" : "Watchlist";
+  function resetFilters() {
+    setQuery("");
+    setMediaType("all");
+    setGenre("all");
+    setStatus("all");
+  }
 
   if (loading) {
-    return (
-      <>
-        <h1>{title}</h1>
-        <p className="muted" role="status">
-          Loading your library…
-        </p>
-      </>
-    );
+    return <p className="muted">Loading your library...</p>;
   }
 
   if (error) {
     return (
-      <>
-        <h1>{title}</h1>
-        <div className="notice" role="alert">
-          {error}
-          <button onClick={refresh}>Retry</button>
-        </div>
-      </>
+      <div className="notice">
+        <p>{error}</p>
+
+        <button onClick={refresh}>Retry</button>
+      </div>
     );
   }
 
   return (
-    <section className="library-page">
-      <p className="eyebrow">YOUR PERSONAL LIBRARY</p>
+    <div className="combined-library">
+      <div className="library-heading">
+        <div>
+          <h1>{isWatchedView ? "Watched" : "Watchlist"}</h1>
 
-      <h1>{title}</h1>
-
-      <p className="muted">
-        {isWatchedView
-          ? "Movies you have completed."
-          : "Your tracked movies, including completed and pending titles."}
-      </p>
-
-      <h2 className="stats-heading">Overall Statistics</h2>
-
-      <div className="library-stats">
-        <div className="stat-card">
           <p className="muted">
-            {isWatchedView ? "Movies watched" : "Total movies"}
+            {isWatchedView
+              ? "Movies and series you have watched."
+              : "Your tracked movies and series, including completed and pending titles."}
           </p>
-
-          <strong>{statistics.count}</strong>
         </div>
 
-        <div className="stat-card">
-          <p className="muted">
-            {isWatchedView ? "Total watched duration" : "Total duration"}
-          </p>
-
-          <strong>{formatDuration(statistics.minutes)}</strong>
-
-          {statistics.unknown > 0 && (
-            <small className="muted">
-              Excludes {statistics.unknown}
-              {" unknown runtime(s)"}
-            </small>
-          )}
-        </div>
-
-        {!isWatchedView && (
-          <>
-            <div className="stat-card pending-stat">
-              <p className="muted">Pending movies</p>
-
-              <strong>{statistics.pendingCount}</strong>
-            </div>
-
-            <div className="stat-card pending-stat">
-              <p className="muted">Pending duration</p>
-
-              <strong>{formatDuration(statistics.pendingMinutes)}</strong>
-
-              {statistics.pendingUnknown > 0 && (
-                <small className="muted">
-                  Excludes {statistics.pendingUnknown}
-                  {" unknown runtime(s)"}
-                </small>
-              )}
-            </div>
-          </>
-        )}
+        <button onClick={refresh}>Refresh library</button>
       </div>
 
-      {!isWatchedView && (
-        <div className="library-progress">
-          <div className="progress-label">
-            <span>Watchlist completion</span>
-
-            <span>
-              {statistics.watchedCount} of {statistics.count} watched
-              {" · "}
-              {statistics.completion}%
-            </span>
-          </div>
-
-          <progress
-            aria-label="Watchlist completion"
-            value={statistics.completion}
-            max={100}
-          />
-        </div>
-      )}
+      <LibraryStatistics stats={statistics} view={view} />
 
       <div className="library-filters">
         <input
-          aria-label={`Search ${title}`}
-          placeholder={`Search your ${title.toLowerCase()}…`}
+          type="search"
+          placeholder="Search your library..."
+          aria-label="Search your library"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(event) => setQuery(event.target.value)}
         />
+
+        <select
+          aria-label="Filter by media type"
+          value={mediaType}
+          onChange={(event) => setMediaType(event.target.value)}
+        >
+          <option value="all">All media types</option>
+
+          <option value="movie">Movies</option>
+
+          <option value="tv">Series</option>
+        </select>
 
         <select
           aria-label="Filter by genre"
           value={genre}
-          onChange={(e) => setGenre(e.target.value)}
+          onChange={(event) => setGenre(event.target.value)}
         >
           <option value="all">All genres</option>
 
-          {genres.map((name) => (
-            <option key={name} value={name}>
-              {name}
+          {genres.map((item) => (
+            <option key={item} value={item}>
+              {item}
             </option>
           ))}
         </select>
 
-        {!isWatchedView && (
-          <select
-            aria-label="Filter by watched status"
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-          >
-            <option value="all">All statuses</option>
+        <select
+          aria-label="Filter by progress"
+          value={status}
+          onChange={(event) => setStatus(event.target.value)}
+        >
+          <option value="all">All progress statuses</option>
 
-            <option value="pending">Pending</option>
+          {!isWatchedView && (
+            <>
+              <option value="pending">Has pending content</option>
 
-            <option value="watched">Watched</option>
-          </select>
-        )}
+              <option value="watched">Has watched content</option>
+
+              <option value="not_started">Not Started</option>
+
+              <option value="not_released">Not Released</option>
+            </>
+          )}
+
+          <option value="in_progress">In Progress</option>
+
+          <option value="caught_up">Caught Up</option>
+
+          <option value="completed">Completed</option>
+        </select>
 
         <select
           aria-label="Sort library"
           value={sort}
-          onChange={(e) => setSort(e.target.value)}
+          onChange={(event) => setSort(event.target.value)}
         >
-          <option value="recent">
-            Recently {isWatchedView ? "watched" : "added"}
-          </option>
+          <option value="recent">Recently added</option>
 
-          <option value="title">Title (A–Z)</option>
+          <option value="recently_watched">Recently watched</option>
+
+          <option value="oldest">Oldest added</option>
+
+          <option value="title">Title A-Z</option>
+
+          <option value="title_desc">Title Z-A</option>
 
           <option value="rating">Highest rated</option>
 
-          <option value="runtime">Longest runtime</option>
+          <option value="runtime">
+            {isWatchedView
+              ? "Longest watched duration"
+              : "Longest total duration"}
+          </option>
+
+          {!isWatchedView && (
+            <>
+              <option value="pending_runtime">Longest pending duration</option>
+
+              <option value="watched_runtime">Longest watched duration</option>
+            </>
+          )}
+
+          <option value="completion">Highest completion</option>
 
           <option value="release">Newest release</option>
         </select>
 
-        <button
-          onClick={() => {
-            setQuery("");
-            setGenre("all");
-            setSort("recent");
-            setStatus("all");
-          }}
-        >
+        <button disabled={!hasActiveFilters} onClick={resetFilters}>
           Reset filters
         </button>
       </div>
 
       {hasActiveFilters && (
-        <section className="filtered-statistics">
-          <h2 className="stats-heading">Filtered Statistics</h2>
-
-          <p className="muted">Based on your current search and filters.</p>
-
-          <div className="library-stats filtered-stats">
-            <div className="stat-card">
-              <p className="muted">
-                {isWatchedView ? "Matching watched movies" : "Matching movies"}
-              </p>
-
-              <strong>{filteredStatistics.count}</strong>
-            </div>
-
-            <div className="stat-card">
-              <p className="muted">
-                {isWatchedView
-                  ? "Matching watched duration"
-                  : "Matching total duration"}
-              </p>
-
-              <strong>{formatDuration(filteredStatistics.minutes)}</strong>
-
-              {filteredStatistics.unknown > 0 && (
-                <small className="muted">
-                  Excludes {filteredStatistics.unknown}
-                  {" unknown runtime(s)"}
-                </small>
-              )}
-            </div>
-
-            {!isWatchedView && (
-              <>
-                <div className="stat-card pending-stat">
-                  <p className="muted">Matching pending movies</p>
-
-                  <strong>{filteredStatistics.pendingCount}</strong>
-                </div>
-
-                <div className="stat-card pending-stat">
-                  <p className="muted">Matching pending duration</p>
-
-                  <strong>
-                    {formatDuration(filteredStatistics.pendingMinutes)}
-                  </strong>
-
-                  {filteredStatistics.pendingUnknown > 0 && (
-                    <small className="muted">
-                      Excludes {filteredStatistics.pendingUnknown}
-                      {" unknown runtime(s)"}
-                    </small>
-                  )}
-                </div>
-              </>
-            )}
-          </div>
-        </section>
+        <LibraryStatistics stats={filteredStatistics} view={view} filtered />
       )}
 
       <p className="muted result-count">
-        Showing {visible.length} of {library.length}
-        {" movies"}
+        Showing {visible.length} of {library.length} titles
       </p>
 
-      {visible.length ? (
+      {visible.length > 0 ? (
         <div className="media-grid">
           {visible.map((item) => (
-            <div className="library-item" key={item._id}>
-              <MediaCard item={item} />
-
-              <div className="library-card-meta">
-                {formatDuration(item.runtimeMinutes)}
-              </div>
-
-              <MovieActions externalId={item.externalId} compact />
-            </div>
+            <LibraryCard key={item._id} item={item} view={view} />
           ))}
         </div>
       ) : (
-        <div className="panel empty-library">
+        <div className="empty-library">
           <h2>
-            {library.length ? "No matching movies" : `Your ${title} is empty`}
+            {library.length
+              ? "No matching titles"
+              : isWatchedView
+                ? "Nothing watched yet"
+                : "Your Watchlist is empty"}
           </h2>
 
           <p className="muted">
             {library.length
-              ? "Try changing your filters."
-              : "Discover movies and start building your library."}
+              ? "Try changing your search or filters."
+              : "Discover movies and series to start building your library."}
           </p>
 
-          {!library.length && (
+          {library.length ? (
+            <button onClick={resetFilters}>Reset filters</button>
+          ) : (
             <Link className="back-link" to="/">
-              Discover movies →
+              Discover movies and series
             </Link>
           )}
         </div>
       )}
-    </section>
+    </div>
   );
 }

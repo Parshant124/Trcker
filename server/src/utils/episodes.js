@@ -125,6 +125,21 @@ export function calculateProgress(episodes, seriesStatus, today = todayDate()) {
   const watchedEpisodes = watched.length;
   const pendingEpisodes = pending.length;
 
+  const watchedTimestamps = watched
+    .map((episode) =>
+      episode.watchedAt ? new Date(episode.watchedAt).getTime() : NaN,
+    )
+    .filter(Number.isFinite);
+
+  const lastWatchedAt = watchedTimestamps.length
+    ? new Date(
+        watchedTimestamps.reduce(
+          (latest, timestamp) => Math.max(latest, timestamp),
+          0,
+        ),
+      ).toISOString()
+    : null;
+
   const ended = ["Ended", "Canceled"].includes(seriesStatus);
 
   let status;
@@ -145,6 +160,8 @@ export function calculateProgress(episodes, seriesStatus, today = todayDate()) {
     totalEpisodes,
     watchedEpisodes,
     pendingEpisodes,
+
+    lastWatchedAt,
 
     percentage: totalEpisodes
       ? Math.round((watchedEpisodes / totalEpisodes) * 100)

@@ -951,3 +951,633 @@ footer a {
     width: 100%;
   }
 }
+
+
+/* Stage 4.4: Combined library */
+
+.combined-library {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.library-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.library-heading h1 {
+  margin-bottom: 8px;
+}
+
+.combined-statistics .stats-heading {
+  margin-top: 0;
+  margin-bottom: 14px;
+}
+
+.combined-stats-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(165px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.combined-stats-grid .stat-card {
+  min-width: 0;
+  padding: 16px;
+}
+
+.combined-stats-grid .stat-card strong {
+  font-size: clamp(1.2rem, 2.5vw, 1.8rem);
+  overflow-wrap: anywhere;
+}
+
+.combined-stats-grid .stat-card p {
+  font-size: .8rem;
+  margin-bottom: 8px;
+}
+
+.combined-stats-grid .watched-stat strong {
+  color: #86efac;
+}
+
+.combined-stats-grid .pending-stat strong {
+  color: #fbbf24;
+}
+
+.combined-statistics .library-progress {
+  margin-bottom: 0;
+}
+
+.combined-statistics .library-progress small {
+  display: block;
+  margin-top: 10px;
+}
+
+.combined-statistics.filtered-statistics {
+  margin-top: 0;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.filtered-statistics
+.combined-stats-grid
+.stat-card {
+  background: #191a20;
+  border-color: #334155;
+}
+
+.filtered-statistics
+.combined-stats-grid
+.stat-card strong {
+  color: #93c5fd;
+}
+
+.filtered-statistics
+.combined-stats-grid
+.watched-stat strong {
+  color: #86efac;
+}
+
+.filtered-statistics
+.combined-stats-grid
+.pending-stat strong {
+  color: #fbbf24;
+}
+
+/* Combined library filters */
+
+.combined-library .library-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+
+.combined-library .library-filters input {
+  flex: 2 1 220px;
+}
+
+.combined-library .library-filters select {
+  flex: 1 1 150px;
+  min-width: 0;
+}
+
+.combined-library .library-filters button {
+  flex: 0 0 auto;
+}
+
+.combined-library .result-count {
+  margin: 0;
+}
+
+/* Library card statistics */
+
+.combined-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-top: 1px solid #292b31;
+}
+
+.card-episode-counts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #292b31;
+}
+
+.card-episode-counts > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: .8rem;
+}
+
+.card-duration-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.card-duration-row > span {
+  font-size: .75rem;
+}
+
+.card-duration-row .duration-value strong {
+  font-size: 1rem;
+}
+
+.card-duration-row .duration-value small {
+  font-size: .7rem;
+}
+
+/* Series library controls */
+
+.library-continue-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: #6d28d9;
+  color: #fff;
+  border: 1px solid #8b5cf6;
+  border-radius: 8px;
+  padding: 11px;
+  text-decoration: none;
+  font-size: .85rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.library-continue-button:hover {
+  background: #7c3aed;
+}
+
+.library-continue-button small {
+  font-size: .75rem;
+  color: #ddd6fe;
+}
+
+.library-more-actions {
+  font-size: .8rem;
+  color: #a1a1aa;
+}
+
+.library-more-actions summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+
+.library-more-actions > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.combined-library .library-item {
+  min-width: 0;
+}
+
+.combined-library .media-card {
+  flex: 1;
+}
+
+@media (max-width: 700px) {
+  .combined-stats-grid {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .combined-stats-grid .stat-card {
+    padding: 12px;
+  }
+
+  .combined-library .library-filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .combined-library .library-filters input,
+  .combined-library .library-filters select,
+  .combined-library .library-filters button {
+    flex: auto;
+    width: 100%;
+  }
+
+  .combined-statistics.filtered-statistics {
+    padding: 12px;
+  }
+}
+
+
+/* ========================================
+   Stage 4.4.1: Compact library statistics
+   ======================================== */
+
+.compact-statistics {
+  min-width: 0;
+}
+
+.compact-statistics .stats-heading {
+  margin: 0 0 12px;
+  font-size: 1.15rem;
+}
+
+.compact-stats-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.compact-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  background: #191a20;
+  border: 1px solid #292b31;
+  border-radius: 12px;
+}
+
+.compact-stat-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 26px;
+}
+
+.compact-stat-heading h3 {
+  margin: 0;
+  font-size: .95rem;
+  font-weight: 600;
+}
+
+.compact-card-total {
+  color: #d4d4d8;
+  font-size: .9rem;
+}
+
+.overview-total {
+  color: #c4b5fd;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+
+/* ========================================
+   Proportional counter bars
+   ======================================== */
+
+.proportional-stat {
+  display: flex;
+  width: 100%;
+  height: 64px;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #272830;
+}
+
+.proportional-segment {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  transition: width .35s ease;
+}
+
+.proportional-segment strong {
+  display: block;
+  max-width: 100%;
+  color: inherit;
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.segment-watched {
+  background: #17452c;
+  color: #86efac;
+}
+
+.segment-pending {
+  background: #4b2028;
+  color: #fca5a5;
+}
+
+.segment-movies {
+  background: #302747;
+  color: #c4b5fd;
+}
+
+.segment-series {
+  background: #24334b;
+  color: #93c5fd;
+}
+
+.segment-neutral {
+  background: #34343e;
+  color: #d4d4d8;
+}
+
+.proportional-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  color: #a1a1aa;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+
+/* ========================================
+   Counter labels
+   ======================================== */
+
+.proportional-labels {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: .75rem;
+  line-height: 1.4;
+}
+
+.label-watched {
+  color: #86efac;
+}
+
+.label-pending {
+  color: #fca5a5;
+}
+
+.label-movies {
+  color: #c4b5fd;
+}
+
+.label-series {
+  color: #93c5fd;
+}
+
+.label-neutral {
+  color: #a1a1aa;
+}
+
+.compact-stat-extra {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding-top: 8px;
+  border-top: 1px solid #303039;
+  color: #a1a1aa;
+  font-size: .7rem;
+}
+
+
+/* ========================================
+   Combined duration card
+   ======================================== */
+
+.compact-duration-card {
+  grid-column: 1 / -1;
+}
+
+.compact-duration-card .proportional-stat {
+  height: 52px;
+}
+
+.compact-duration-card
+.proportional-segment strong {
+  font-size: 1.15rem;
+}
+
+.compact-duration-card .overview-total {
+  font-size: 1.4rem;
+}
+
+.duration-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.duration-legend.label-pending {
+  text-align: right;
+}
+
+.compact-duration-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: .7rem;
+  color: #a1a1aa;
+}
+
+
+/* ========================================
+   Overall completion
+   ======================================== */
+
+.compact-completion {
+  padding: 12px 14px;
+  margin: 12px 0 0;
+}
+
+.compact-completion .progress-label {
+  font-size: .8rem;
+  margin-bottom: 8px;
+}
+
+.compact-completion progress {
+  height: 7px;
+}
+
+
+/* ========================================
+   Watched page statistics
+   ======================================== */
+
+.compact-watched-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.single-watched-stat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 64px;
+  padding: 10px;
+  border-radius: 9px;
+  background: #17452c;
+  color: #86efac;
+}
+
+.single-watched-stat strong {
+  color: #86efac;
+  font-size: 1.45rem;
+  font-weight: 700;
+}
+
+.single-duration-stat {
+  flex: 1;
+  text-align: center;
+}
+
+.single-duration-stat .duration-value {
+  align-items: center;
+}
+
+
+/* ========================================
+   Filtered statistics
+   ======================================== */
+
+.compact-statistics.filtered-statistics {
+  padding: 14px;
+  margin: 0;
+  border: 1px solid #334155;
+  border-radius: 12px;
+}
+
+.compact-filter-description {
+  margin: 0 0 12px;
+  font-size: .8rem;
+}
+
+.compact-statistics.filtered-statistics
+.compact-stat-card {
+  border-color: #334155;
+}
+
+
+/* ========================================
+   Responsive layouts
+   ======================================== */
+
+@media (max-width: 1050px) {
+  .compact-stats-grid {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .compact-watched-grid {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+  .compact-watched-grid
+  .compact-stat-card:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 600px) {
+  .compact-stats-grid,
+  .compact-watched-grid {
+    gap: 8px;
+  }
+
+  .compact-stat-card {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .compact-stat-heading h3 {
+    font-size: .85rem;
+  }
+
+  .proportional-stat {
+    height: 52px;
+  }
+
+  .proportional-segment strong {
+    font-size: 1.15rem;
+  }
+
+  .proportional-labels {
+    font-size: .7rem;
+  }
+
+  .overview-total {
+    font-size: 1.2rem;
+  }
+
+  .compact-duration-card .overview-total {
+    font-size: 1.15rem;
+  }
+
+  .compact-duration-card
+  .proportional-segment strong {
+    font-size: .85rem;
+  }
+
+  .compact-statistics.filtered-statistics {
+    padding: 10px;
+  }
+}
+
+@media (max-width: 380px) {
+  .compact-stats-grid,
+  .compact-watched-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .proportional-segment {
+    transition: none;
+  }
+}
