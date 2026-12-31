@@ -43,6 +43,12 @@ export function EpisodeCard({ episode, disabled, highlighted, onChange }) {
 
         <h3>{episode.title}</h3>
 
+        {episode.metadataMissing && (
+          <small className="muted">
+            Saved episode record. Current TMDB metadata is unavailable.
+          </small>
+        )}
+
         <div className="episode-metadata">
           <span>{episode.airDate || "Release date unknown"}</span>
 

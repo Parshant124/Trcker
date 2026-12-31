@@ -10,8 +10,10 @@ export function DurationValue({ duration }) {
   return (
     <div className="duration-value">
       <strong>
-        {duration.isEstimated ? "~" : ""}
-        {formatDuration(duration.minutes)}
+        {duration.minutes === 0 && duration.unknownCount > 0
+          ? "Unknown duration"
+          : (duration.isEstimated ? "~" : "") +
+            formatDuration(duration.minutes)}
       </strong>
 
       {duration.estimatedCount > 0 && (

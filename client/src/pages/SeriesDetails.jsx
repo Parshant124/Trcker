@@ -27,6 +27,7 @@ function SeriesDetailsContent({ externalId }) {
     setSeriesWatched,
     syncSeries,
     deleteSeries,
+    syncIfStale,
   } = useLibrary();
 
   const saved = findSeries(externalId);
@@ -39,6 +40,7 @@ function SeriesDetailsContent({ externalId }) {
   const [actionError, setActionError] = useState(null);
   const [showTrailer, setShowTrailer] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [syncWarning, setSyncWarning] = useState(null);
   const actionLock = useRef(false);
 
   const series = seriesState.data;
@@ -56,14 +58,44 @@ function SeriesDetailsContent({ externalId }) {
     seasonState.data?.seasonNumber === selectedSeason ? seasonState.data : null;
 
   // Load series metadata.
+
   useEffect(() => {
     const controller = new AbortController();
 
     setSeriesState({ loading: true });
+    setSyncWarning(null);
 
-    api(`/discover/series/${externalId}`, {
-      signal: controller.signal,
-    })
+    async function loadDetails() {
+      if (saved?._id) {
+        try {
+          const result = await syncIfStale(saved._id, controller.signal);
+
+          const incomplete = result.item?.syncResult?.incompleteSeasons;
+
+          if (!controller.signal.aborted && incomplete?.length) {
+            setSyncWarning(
+              "TMDB returned incomplete metadata for " +
+                `season(s): ${incomplete.join(", ")}. ` +
+                "Existing episode records were preserved.",
+            );
+          }
+        } catch (error) {
+          if (!controller.signal.aborted) {
+            setSyncWarning(
+              "Automatic synchronization failed: " + error.message,
+            );
+          }
+        }
+      }
+
+      controller.signal.throwIfAborted();
+
+      return api(`/discover/series/${externalId}`, {
+        signal: controller.signal,
+      });
+    }
+
+    loadDetails()
       .then((data) => {
         if (!controller.signal.aborted) {
           setSeriesState({
@@ -82,7 +114,7 @@ function SeriesDetailsContent({ externalId }) {
       });
 
     return () => controller.abort();
-  }, [externalId, seriesVersion]);
+  }, [externalId, seriesVersion, saved?._id, syncIfStale]);
 
   // Load the selected season.
   useEffect(() => {
@@ -291,6 +323,12 @@ function SeriesDetailsContent({ externalId }) {
       <Link className="back-link" to="/">
         ← Home
       </Link>
+
+      {syncWarning && (
+        <div className="metadata-warning" role="status">
+          {syncWarning}
+        </div>
+      )}
 
       <section
         className="movie-hero"
@@ -609,6 +647,13 @@ function SeriesDetailsContent({ externalId }) {
                 onUpdated={() => setAttempt((value) => value + 1)}
               />
             </div>
+
+            {saved && season.episodes.some((episode) => !episode.id) && (
+              <p className="metadata-warning">
+                New episodes have been found. Refresh metadata to include them
+                in your saved series statistics.
+              </p>
+            )}
 
             <div className="episode-list">
               {season.episodes.map((episode) => (

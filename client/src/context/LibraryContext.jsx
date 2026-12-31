@@ -255,6 +255,21 @@ export function LibraryProvider({ children }) {
     setItems((previous) => previous.filter((item) => item._id !== id));
   }
 
+  const syncIfStale = useCallback(async (id, signal) => {
+    const result = await api(`/library/${id}/sync-if-stale`, {
+      method: "POST",
+      signal,
+    });
+
+    if (!signal?.aborted && result.item) {
+      setItems((previous) =>
+        previous.map((item) => (item._id === id ? result.item : item)),
+      );
+    }
+
+    return result;
+  }, []);
+
   return (
     <LibraryContext.Provider
       value={{
@@ -274,6 +289,7 @@ export function LibraryProvider({ children }) {
         setSeriesWatched,
         syncSeries,
         deleteSeries,
+        syncIfStale,
       }}
     >
       {children}

@@ -1736,3 +1736,15 @@ footer a {
     transition: none;
   }
 }
+
+/* Milestone 5: Metadata warnings */
+
+.metadata-warning {
+  padding: 12px 14px;
+  background: #332817;
+  border: 1px solid #785b24;
+  border-radius: 8px;
+  color: #fcd34d;
+  font-size: .85rem;
+  line-height: 1.5;
+}

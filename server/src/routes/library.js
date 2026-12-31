@@ -5,6 +5,7 @@ import { Media } from "../models/Media.js";
 import { ApiError } from "../services/tmdb.js";
 import { createLibrary } from "../services/library.js";
 import { createSeriesLibrary } from "../services/seriesLibrary.js";
+import { isMetadataStale } from "../utils/syncPolicy.js";
 
 const addSchema = z
   .object({
@@ -87,6 +88,7 @@ export function createLibraryRouter({ tmdb }) {
 
   const movies = createLibrary({ tmdb });
   const series = createSeriesLibrary({ tmdb });
+  const staleChecks = new Map();
 
   async function serviceFor(id) {
     const type = await getMediaType(id);
@@ -256,6 +258,51 @@ export function createLibraryRouter({ tmdb }) {
 
       data: await service.sync(req.params.id),
     });
+  });
+
+  router.post("/:id/sync-if-stale", async (req, res) => {
+    const id = req.params.id;
+
+    let pending = staleChecks.get(id);
+
+    if (!pending) {
+      pending = (async () => {
+        const service = await serviceFor(id);
+
+        const current = await service.get(id);
+
+        if (!isMetadataStale(current)) {
+          return {
+            synced: false,
+            reason: "Metadata is current",
+            item: current,
+          };
+        }
+
+        const updated = await service.sync(id);
+
+        return {
+          synced: true,
+          reason: "Stale metadata refreshed",
+          item: updated,
+        };
+      })();
+
+      staleChecks.set(id, pending);
+    }
+
+    try {
+      const data = await pending;
+
+      res.json({
+        success: true,
+        data,
+      });
+    } finally {
+      if (staleChecks.get(id) === pending) {
+        staleChecks.delete(id);
+      }
+    }
   });
 
   router.delete("/:id", async (req, res) => {

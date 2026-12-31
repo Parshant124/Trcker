@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import { Media } from "../models/Media.js";
 import { Episode } from "../models/Episode.js";
 import { ApiError } from "./tmdb.js";
-
+import { prepareEpisodeSnapshot } from "../utils/episodeSnapshot.js";
 import {
   todayDate,
   isReleased,
@@ -135,135 +135,141 @@ export function createSeriesLibrary({ tmdb }) {
     const series = await tmdb.seriesDetails(externalId);
 
     const episodes = [];
-    const seen = new Set();
+    const incompleteSeasons = [];
 
-    // Fetch up to three seasons concurrently.
     const batchSize = 3;
 
-    for (let i = 0; i < series.seasons.length; i += batchSize) {
-      const batch = series.seasons.slice(i, i + batchSize);
+    for (let index = 0; index < series.seasons.length; index += batchSize) {
+      const batch = series.seasons.slice(index, index + batchSize);
 
-      const seasons = await Promise.all(
+      const results = await Promise.all(
         batch.map((season) =>
           tmdb.seasonDetails(externalId, season.seasonNumber),
         ),
       );
 
-      for (const season of seasons) {
-        for (const episode of season.episodes) {
-          if (
-            !Number.isSafeInteger(episode.externalEpisodeId) ||
-            episode.externalEpisodeId < 1 ||
-            seen.has(episode.externalEpisodeId)
-          ) {
-            continue;
-          }
+      results.forEach((result, position) => {
+        const expected = batch[position];
 
-          seen.add(episode.externalEpisodeId);
-          episodes.push(episode);
+        if (
+          result.seasonNumber !== expected.seasonNumber ||
+          !Array.isArray(result.episodes)
+        ) {
+          throw new ApiError(
+            502,
+            "INVALID_SEASON_METADATA",
+            "TMDB returned invalid season metadata.",
+          );
         }
-      }
+
+        if (result.episodes.length < expected.episodeCount) {
+          incompleteSeasons.push(expected.seasonNumber);
+        }
+
+        episodes.push(...result.episodes);
+      });
     }
 
-    return { series, episodes };
+    return {
+      series,
+      episodes,
+      incompleteSeasons,
+    };
   }
 
   async function saveSnapshot(snapshot, seriesId, session) {
-    const { series, episodes } = snapshot;
+    const { series, episodes, incompleteSeasons } = snapshot;
 
     const existing = await getEpisodes(seriesId, session);
 
-    const incomingIds = new Set(
-      episodes.map((episode) => episode.externalEpisodeId),
-    );
+    let prepared;
 
-    // Preserve previously watched episodes
-    // even if TMDB stops returning them.
-    const retained = existing.filter(
-      (episode) =>
-        episode.isWatched && !incomingIds.has(episode.externalEpisodeId),
-    );
-
-    const today = todayDate();
-
-    const actualRuntimes = [...episodes, ...retained]
-      .filter(
-        (episode) =>
-          isReleased(episode, today) && episode.runtimeSource === "actual",
-      )
-      .map((episode) => episode.runtimeMinutes);
-
-    const episodeAverage = averageRuntime(actualRuntimes);
-
-    const operations = episodes.map((episode) => {
-      const runtime = resolveRuntime({
-        actualRuntime: episode.runtimeMinutes,
+    try {
+      prepared = prepareEpisodeSnapshot({
+        incoming: episodes,
+        existing,
 
         seriesAverage: series.seriesAverageRuntime,
 
-        episodeAverage,
+        incompleteSeasons,
+
+        seasonCount: series.seasons.length,
       });
+    } catch (error) {
+      throw new ApiError(502, "UNSAFE_METADATA_SNAPSHOT", error.message);
+    }
 
-      return {
-        updateOne: {
-          filter: {
-            seriesId,
-            externalEpisodeId: episode.externalEpisodeId,
-          },
+    const operations = prepared.episodes.map((episode) => ({
+      updateOne: {
+        filter: {
+          seriesId,
 
-          update: {
-            $set: {
-              seasonNumber: episode.seasonNumber,
-
-              episodeNumber: episode.episodeNumber,
-
-              title: episode.title,
-              airDate: episode.airDate,
-
-              ...runtime,
-            },
-
-            $setOnInsert: {
-              isWatched: false,
-              watchedAt: null,
-            },
-          },
-
-          upsert: true,
+          externalEpisodeId: episode.externalEpisodeId,
         },
-      };
-    });
 
-    if (operations.length) {
+        update: {
+          $set: {
+            seasonNumber: episode.seasonNumber,
+
+            episodeNumber: episode.episodeNumber,
+
+            title: episode.title,
+
+            airDate: episode.airDate,
+
+            runtimeMinutes: episode.runtimeMinutes,
+
+            runtimeSource: episode.runtimeSource,
+          },
+
+          $setOnInsert: {
+            isWatched: false,
+            watchedAt: null,
+          },
+        },
+
+        upsert: true,
+      },
+    }));
+
+    if (operations.length > 0) {
       await Episode.bulkWrite(operations, {
         ordered: true,
         session,
       });
     }
 
-    // Remove stale metadata only when no
-    // watched history would be lost.
-    const staleIds = existing
-      .filter(
-        (episode) =>
-          !episode.isWatched && !incomingIds.has(episode.externalEpisodeId),
-      )
-      .map((episode) => episode._id);
+    let removedStaleEpisodes = 0;
 
-    if (staleIds.length) {
-      await Episode.deleteMany(
+    if (prepared.removedIds.length > 0) {
+      const result = await Episode.deleteMany(
         {
-          _id: { $in: staleIds },
+          seriesId,
+
+          _id: {
+            $in: prepared.removedIds,
+          },
+
           isWatched: false,
         },
         { session },
       );
+
+      removedStaleEpisodes = result.deletedCount;
     }
 
     return {
       fetchedEpisodes: episodes.length,
-      retainedWatchedEpisodes: retained.length,
-      removedStaleEpisodes: staleIds.length,
+
+      retainedWatchedEpisodes: prepared.retainedWatchedEpisodes,
+
+      retainedIncompleteEpisodes: prepared.retainedIncompleteEpisodes,
+
+      removedStaleEpisodes,
+
+      incompleteSeasons: incompleteSeasons || [],
+
+      episodeAverage: prepared.episodeAverage,
     };
   }
 

@@ -4,11 +4,13 @@ import { createLibraryRouter } from "./routes/library.js";
 import { createLibrary } from "./services/library.js";
 import { isReleased } from "./utils/episodes.js";
 import { createSeriesLibrary } from "./services/seriesLibrary.js";
+import { createStats } from "./services/stats.js";
 
 export function createApp({
   databaseStatus = () => "not configured",
   tmdb = createTmdb({ token: process.env.TMDB_READ_ACCESS_TOKEN }),
 } = {}) {
+  const stats = createStats({ tmdb });
   const app = express();
   app.disable("x-powered-by");
   app.use(express.json({ limit: "100kb" }));
@@ -70,6 +72,9 @@ export function createApp({
       success: true,
       data: {
         ...movie,
+        runtimeMinutes: saved 
+          ? saved.runtimeMinutes 
+          : movie.runtimeMinutes,
         library: saved
           ? {
               id: saved._id,
@@ -162,6 +167,62 @@ export function createApp({
         storedEpisodes.map((episode) => [episode.externalEpisodeId, episode]),
       );
 
+      const freshIds = new Set(
+        season.episodes.map((episode) => episode.externalEpisodeId),
+      );
+
+      const mergedEpisodes = season.episodes.map((episode) => {
+        const stored = storedByExternalId.get(episode.externalEpisodeId);
+
+        return {
+          ...episode,
+
+          id: stored?._id || null,
+
+          seasonNumber: stored?.seasonNumber ?? episode.seasonNumber,
+
+          episodeNumber: stored?.episodeNumber ?? episode.episodeNumber,
+
+          airDate: stored ? stored.airDate : episode.airDate,
+
+          runtimeMinutes: stored
+            ? stored.runtimeMinutes
+            : episode.runtimeMinutes,
+
+          runtimeSource: stored ? stored.runtimeSource : episode.runtimeSource,
+
+          isReleased: isReleased(stored || episode),
+
+          isWatched: stored?.isWatched || false,
+
+          watchedAt: stored?.watchedAt || null,
+
+          metadataMissing: false,
+        };
+      });
+
+      // Include saved historical records that are
+      // currently missing from TMDB's season response.
+      for (const stored of storedEpisodes) {
+        if (freshIds.has(stored.externalEpisodeId)) {
+          continue;
+        }
+
+        mergedEpisodes.push({
+          ...stored,
+
+          id: stored._id,
+
+          overview: "",
+          stillPath: null,
+          rating: null,
+
+          metadataMissing: true,
+        });
+      }
+
+      mergedEpisodes.sort((a, b) => a.episodeNumber - b.episodeNumber);
+
       res.json({
         success: true,
 
@@ -172,29 +233,7 @@ export function createApp({
 
           libraryId: saved?._id || null,
 
-          episodes: season.episodes.map((episode) => {
-            const stored = storedByExternalId.get(episode.externalEpisodeId);
-
-            return {
-              ...episode,
-
-              id: stored?._id || null,
-
-              runtimeMinutes:
-                episode.runtimeMinutes ?? stored?.runtimeMinutes ?? null,
-
-              runtimeSource:
-                episode.runtimeMinutes != null
-                  ? "actual"
-                  : stored?.runtimeSource || "unknown",
-
-              isReleased: isReleased(episode),
-
-              isWatched: stored?.isWatched || false,
-
-              watchedAt: stored?.watchedAt || null,
-            };
-          }),
+          episodes: mergedEpisodes,
         },
       });
     },
@@ -202,12 +241,43 @@ export function createApp({
 
   app.use("/api/v1/library", createLibraryRouter({ tmdb }));
 
+  app.get(
+    '/api/v1/stats/overview',
+    async (_req, res) => {
+      res.json({
+        success: true,
+        data: await stats.overview()
+      });
+    }
+  );
+
+  app.get(
+    '/api/v1/stats/watchlist',
+    async (_req, res) => {
+      res.json({
+        success: true,
+        data: await stats.watchlist()
+      });
+    }
+  );
+
+  app.get(
+    '/api/v1/stats/watched',
+      async (_req, res) => {
+      res.json({
+        success: true,
+        data: await stats.watched()
+      });
+    }
+  );
+
   app.use((_req, res) =>
     res.status(404).json({
       success: false,
       error: { code: "NOT_FOUND", message: "Route not found" },
     }),
   );
+
   app.use((err, _req, res, _next) => {
     if (err instanceof ApiError)
       return res.status(err.status).json({

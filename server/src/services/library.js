@@ -186,16 +186,38 @@ export function createLibrary({ tmdb }) {
 
       const fresh = await tmdb.movieDetails(movie.externalId);
 
-      return Media.findByIdAndUpdate(
+      const metadata = movieMetadata(fresh);
+
+      if (
+        metadata.runtimeMinutes == null &&
+        Number.isFinite(movie.runtimeMinutes) &&
+        movie.runtimeMinutes > 0
+      ) {
+        metadata.runtimeMinutes = movie.runtimeMinutes;
+      }
+
+      const updated = await Media.findByIdAndUpdate(
         movie._id,
+
         {
-          $set: movieMetadata(fresh),
+          $set: metadata,
         },
+
         {
           new: true,
           runValidators: true,
         },
       );
+
+      if (!updated) {
+        throw new ApiError(
+          404,
+          "LIBRARY_NOT_FOUND",
+          "Movie no longer exists in your library.",
+        );
+      }
+
+      return updated;
     },
 
     async remove(id) {

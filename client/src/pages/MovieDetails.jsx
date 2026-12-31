@@ -1,11 +1,7 @@
 import React, { useEffect, useState } from "react";
-
 import { Link, useParams } from "react-router-dom";
-
 import { api, formatDuration, imageUrl } from "../services/api.js";
-
 import { MovieActions } from "../components/MovieActions.jsx";
-
 import { useLibrary } from "../context/LibraryContext.jsx";
 
 export function MovieDetails() {
@@ -18,19 +14,40 @@ export function MovieDetails() {
   const [attempt, setAttempt] = useState(0);
   const [showTrailer, setShowTrailer] = useState(false);
 
-  const { findMovie } = useLibrary();
+  const { findMovie, syncIfStale } = useLibrary();
+  const [syncWarning, setSyncWarning] = useState(null);
   const saved = findMovie(externalId);
 
   useEffect(() => {
     const controller = new AbortController();
 
+    setSyncWarning(null);
+
+    async function loadDetails() {
+      if (saved?._id) {
+        try {
+          await syncIfStale(saved._id, controller.signal);
+        } catch (error) {
+          if (!controller.signal.aborted) {
+            setSyncWarning(
+              "Automatic synchronization failed: " + error.message,
+            );
+          }
+        }
+      }
+
+      controller.signal.throwIfAborted();
+
+      return api(`/discover/movie/${externalId}`, {
+        signal: controller.signal,
+      });
+    }
+
     setState({ loading: true });
     setShowTrailer(false);
     window.scrollTo(0, 0);
 
-    api(`/discover/movie/${externalId}`, {
-      signal: controller.signal,
-    })
+    loadDetails()
       .then((movie) => {
         if (!controller.signal.aborted) {
           setState({
@@ -49,7 +66,7 @@ export function MovieDetails() {
       });
 
     return () => controller.abort();
-  }, [externalId, attempt]);
+  }, [externalId, attempt, saved?._id, syncIfStale]);
 
   if (state.loading) {
     return (
@@ -82,6 +99,12 @@ export function MovieDetails() {
         ← Home
       </Link>
 
+      {syncWarning && (
+        <div className="metadata-warning" role="status">
+          {syncWarning}
+        </div>
+      )}
+      
       <section
         className="movie-hero"
         style={{
