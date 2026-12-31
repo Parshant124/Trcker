@@ -14,15 +14,24 @@ export async function getData(path, signal) {
   return body;
 }
 
-
 export function MediaCard({ item }) {
   const [broken, setBroken] = useState(false);
 
-  const { findMovie } = useLibrary();
+  const { findMovie, findSeries } = useLibrary();
 
   const isMovie = item.mediaType === "movie";
 
-  const saved = isMovie ? findMovie(item.externalId) : null;
+  const saved = isMovie
+    ? findMovie(item.externalId)
+    : findSeries(item.externalId);
+
+  const hasWatched = isMovie
+    ? Boolean(saved?.isWatched)
+    : (saved?.progress?.watchedEpisodes || 0) > 0;
+
+  const hasPending = isMovie
+    ? !saved?.isWatched
+    : (saved?.progress?.pendingEpisodes || 0) > 0;
 
   const content = (
     <>
@@ -47,14 +56,39 @@ export function MediaCard({ item }) {
             <span className="card-status">✓ Watchlist</span>
           )}
 
-          {saved?.isWatched && (
-            <span className="card-status watched-status">✓ Watched</span>
+          {hasWatched && (
+            <span className="card-status watched-status">
+              {isMovie ? "✓ Watched" : "✓ Has watched episodes"}
+            </span>
           )}
 
-          {saved?.inWatchlist && !saved?.isWatched && (
+          {saved?.inWatchlist && hasPending && (
             <span className="card-status pending-status">Pending</span>
           )}
+
+          {!isMovie && saved?.progress && (
+            <span className="card-status">{saved.progress.status}</span>
+          )}
         </div>
+
+        {!isMovie && saved?.progress && (
+          <div className="card-series-progress">
+            <div className="progress-label">
+              <span>
+                {saved.progress.watchedEpisodes}/{saved.progress.totalEpisodes}
+                {" episodes"}
+              </span>
+
+              <span>{saved.progress.percentage}%</span>
+            </div>
+
+            <progress
+              aria-label={`${item.title} viewing progress`}
+              value={saved.progress.percentage}
+              max={100}
+            />
+          </div>
+        )}
 
         <h3>{item.title}</h3>
 
@@ -77,17 +111,13 @@ export function MediaCard({ item }) {
 
   return (
     <article className="media-card">
-      {isMovie ? (
-        <Link
-          className="media-link"
-          to={`/movie/${item.externalId}`}
-          aria-label={`View ${item.title} details`}
-        >
-          {content}
-        </Link>
-      ) : (
-        content
-      )}
+      <Link
+        className="media-link"
+        to={`/${isMovie ? "movie" : "tv"}/${item.externalId}`}
+        aria-label={`View ${item.title} details`}
+      >
+        {content}
+      </Link>
     </article>
   );
 }

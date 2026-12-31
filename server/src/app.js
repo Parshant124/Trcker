@@ -3,6 +3,7 @@ import { createTmdb, ApiError } from "./services/tmdb.js";
 import { createLibraryRouter } from "./routes/library.js";
 import { createLibrary } from "./services/library.js";
 import { isReleased } from "./utils/episodes.js";
+import { createSeriesLibrary } from "./services/seriesLibrary.js";
 
 export function createApp({
   databaseStatus = () => "not configured",
@@ -45,6 +46,7 @@ export function createApp({
   });
 
   const library = createLibrary({ tmdb });
+  const seriesLibrary = createSeriesLibrary({ tmdb });
 
   app.get("/api/v1/discover/movie/:externalId", async (req, res) => {
     const externalId = Number(req.params.externalId);
@@ -102,9 +104,32 @@ export function createApp({
 
     const series = await tmdb.seriesDetails(externalId);
 
+    const databaseAvailable = databaseStatus() === "connected";
+
+    const saved = databaseAvailable
+      ? await seriesLibrary.findByExternalId(externalId)
+      : null;
+
     res.json({
       success: true,
-      data: series,
+
+      data: {
+        ...series,
+
+        databaseAvailable,
+
+        library: saved
+          ? {
+              id: saved._id,
+
+              inWatchlist: saved.inWatchlist,
+
+              lastSyncedAt: saved.lastSyncedAt,
+
+              progress: saved.progress,
+            }
+          : null,
+      },
     });
   });
 
@@ -123,15 +148,53 @@ export function createApp({
 
       const season = await tmdb.seasonDetails(externalId, seasonNumber);
 
+      const databaseAvailable = databaseStatus() === "connected";
+
+      const saved = databaseAvailable
+        ? await seriesLibrary.findByExternalId(externalId)
+        : null;
+
+      const storedEpisodes = saved
+        ? await seriesLibrary.episodes(saved._id, seasonNumber)
+        : [];
+
+      const storedByExternalId = new Map(
+        storedEpisodes.map((episode) => [episode.externalEpisodeId, episode]),
+      );
+
       res.json({
         success: true,
+
         data: {
           ...season,
 
-          episodes: season.episodes.map((episode) => ({
-            ...episode,
-            isReleased: isReleased(episode),
-          })),
+          databaseAvailable,
+
+          libraryId: saved?._id || null,
+
+          episodes: season.episodes.map((episode) => {
+            const stored = storedByExternalId.get(episode.externalEpisodeId);
+
+            return {
+              ...episode,
+
+              id: stored?._id || null,
+
+              runtimeMinutes:
+                episode.runtimeMinutes ?? stored?.runtimeMinutes ?? null,
+
+              runtimeSource:
+                episode.runtimeMinutes != null
+                  ? "actual"
+                  : stored?.runtimeSource || "unknown",
+
+              isReleased: isReleased(episode),
+
+              isWatched: stored?.isWatched || false,
+
+              watchedAt: stored?.watchedAt || null,
+            };
+          }),
         },
       });
     },

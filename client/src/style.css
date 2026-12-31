@@ -599,3 +599,355 @@ footer a {
 .filtered-stats .pending-stat strong {
   color: #fbbf24;
 }
+
+
+/* Stage 4.3: Series details */
+
+.series-details {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.section-heading h2 {
+  margin: 0;
+}
+
+.series-progress-panel {
+  background: #191a20;
+  border: 1px solid #292b31;
+  border-radius: 14px;
+  padding: 22px;
+}
+
+.series-progress-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.watched-stat strong {
+  color: #86efac;
+}
+
+.duration-value {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.duration-value small {
+  font-size: .75rem;
+}
+
+.series-status {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #4c465c;
+  border-radius: 20px;
+  padding: 5px 12px;
+  font-size: .8rem;
+  font-weight: 600;
+  color: #c4b5fd;
+}
+
+.status-in-progress {
+  color: #fbbf24;
+  border-color: #854d0e;
+}
+
+.status-caught-up,
+.status-completed {
+  color: #86efac;
+  border-color: #166534;
+}
+
+.status-not-released,
+.status-not-started {
+  color: #a1a1aa;
+  border-color: #52525b;
+}
+
+.continue-watching {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+  background: #222032;
+  border: 1px solid #51417a;
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.continue-watching h3 {
+  margin: 6px 0;
+}
+
+.primary-button {
+  background: #7c3aed;
+  border-color: #8b5cf6;
+  color: #fff;
+  font-weight: 600;
+}
+
+.primary-button:hover:not(:disabled) {
+  background: #6d28d9;
+}
+
+.series-bulk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sync-label {
+  font-size: .8rem;
+  margin-top: 12px;
+}
+
+/* Season navigation */
+
+.seasons-section {
+  margin-top: 8px;
+}
+
+.seasons-section select {
+  background: #191a20;
+  color: #f4f4f5;
+  border: 1px solid #393a44;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font: inherit;
+}
+
+.season-summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 18px;
+  margin-bottom: 18px;
+  background: #191a20;
+  border: 1px solid #292b31;
+  border-radius: 12px;
+}
+
+.season-summary h3 {
+  margin: 0 0 6px;
+}
+
+.season-summary progress {
+  grid-column: 1 / -1;
+}
+
+.season-summary progress,
+.card-series-progress progress {
+  display: block;
+  width: 100%;
+  height: 7px;
+  appearance: none;
+  border: none;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #393a44;
+}
+
+.season-summary progress::-webkit-progress-bar,
+.card-series-progress progress::-webkit-progress-bar {
+  background: #393a44;
+}
+
+.season-summary progress::-webkit-progress-value,
+.card-series-progress progress::-webkit-progress-value {
+  background: #22c55e;
+  border-radius: 8px;
+}
+
+.season-summary progress::-moz-progress-bar,
+.card-series-progress progress::-moz-progress-bar {
+  background: #22c55e;
+  border-radius: 8px;
+}
+
+/* Episode cards */
+
+.episode-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.episode-card {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 18px;
+  padding: 16px;
+  background: #191a20;
+  border: 1px solid #292b31;
+  border-radius: 12px;
+  scroll-margin-top: 100px;
+  transition: border-color .2s,
+              background .2s;
+}
+
+.episode-watched {
+  border-color: #28523a;
+  background: #19231e;
+}
+
+.episode-highlighted {
+  border-color: #a78bfa;
+  outline: 2px solid #8b5cf655;
+}
+
+.episode-unreleased {
+  background: #17181d;
+}
+
+.episode-thumbnail {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #272830;
+  border-radius: 8px;
+}
+
+.episode-thumbnail img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.episode-thumbnail span {
+  padding: 10px;
+  color: #a1a1aa;
+  font-size: .75rem;
+  text-align: center;
+}
+
+.episode-info {
+  min-width: 0;
+}
+
+.episode-info h3 {
+  margin: 5px 0 10px;
+  font-size: 1.05rem;
+}
+
+.episode-metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: .8rem;
+  color: #a1a1aa;
+}
+
+.episode-overview {
+  font-size: .9rem;
+  line-height: 1.6;
+  color: #d4d4d8;
+  margin: 12px 0;
+}
+
+.episode-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.episode-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: .85rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.episode-checkbox input {
+  width: 19px;
+  height: 19px;
+  accent-color: #22c55e;
+  cursor: pointer;
+}
+
+.episode-checkbox input:disabled {
+  cursor: not-allowed;
+}
+
+.unreleased-label {
+  color: #a1a1aa;
+  font-size: .8rem;
+}
+
+.card-series-progress {
+  margin-top: 12px;
+}
+
+.card-series-progress .progress-label {
+  font-size: .75rem;
+  margin-bottom: 7px;
+}
+
+/* Responsive series layout */
+
+@media (max-width: 900px) {
+  .episode-card {
+    grid-template-columns: 150px minmax(0, 1fr);
+  }
+
+  .episode-controls {
+    grid-column: 1 / -1;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 700px) {
+  .series-progress-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .series-progress-panel {
+    padding: 15px;
+  }
+
+  .episode-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .episode-thumbnail {
+    max-width: 320px;
+  }
+
+  .series-bulk-actions {
+    flex-direction: column;
+  }
+
+  .series-bulk-actions button {
+    width: 100%;
+  }
+
+  .continue-watching button {
+    width: 100%;
+  }
+
+  .seasons-section select {
+    width: 100%;
+  }
+}

@@ -6,6 +6,7 @@ import { Discovery, Search, SearchResults } from "./components/Discovery.jsx";
 import { LibraryProvider } from "./context/LibraryContext.jsx";
 import { MovieDetails } from "./pages/MovieDetails.jsx";
 import { LibraryPage } from "./pages/LibraryPage.jsx";
+import { SeriesDetails } from "./pages/SeriesDetails.jsx";
 
 function Home() {
   const [health, setHealth] = useState(null);
@@ -86,6 +87,7 @@ function App() {
             element={<LibraryPage key="watched" view="watched" />}
           />
           <Route path="/movie/:externalId" element={<MovieDetails />} />
+          <Route path="/tv/:externalId" element={<SeriesDetails />} />
           <Route path="*" element={<Placeholder title="Page not found" />} />
         </Routes>
         <footer>

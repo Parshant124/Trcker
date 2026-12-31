@@ -44,6 +44,13 @@ export function LibraryProvider({ children }) {
     );
   }
 
+  function findSeries(externalId) {
+    return items.find(
+      (item) =>
+        item.mediaType === "tv" && item.externalId === Number(externalId),
+    );
+  }
+
   function saveLocal(movie) {
     setItems((previous) => [
       movie,
@@ -110,6 +117,144 @@ export function LibraryProvider({ children }) {
     setItems((previous) => previous.filter((item) => item._id !== id));
   }
 
+  async function ensureSeries(externalId) {
+    const existing = findSeries(externalId);
+
+    if (existing) return existing;
+
+    const series = await api("/library", {
+      method: "POST",
+      body: JSON.stringify({
+        externalId: Number(externalId),
+        mediaType: "tv",
+        inWatchlist: false,
+      }),
+    });
+
+    return saveLocal(series);
+  }
+
+  async function setSeriesWatchlist(externalId, value) {
+    const existing = findSeries(externalId);
+
+    if (!existing && !value) return null;
+
+    if (!existing) {
+      const series = await api("/library", {
+        method: "POST",
+        body: JSON.stringify({
+          externalId: Number(externalId),
+          mediaType: "tv",
+          inWatchlist: true,
+        }),
+      });
+
+      return saveLocal(series);
+    }
+
+    const updated = await api(`/library/${existing._id}/watchlist`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        inWatchlist: value,
+      }),
+    });
+
+    return saveLocal(updated);
+  }
+
+  async function setEpisodeWatched(externalId, externalEpisodeId, value) {
+    const series = await ensureSeries(externalId);
+
+    let episodes = await api(`/library/${series._id}/episodes`);
+
+    let episode = episodes.find(
+      (item) => item.externalEpisodeId === Number(externalEpisodeId),
+    );
+
+    // A newly released episode may not
+    // exist in the local database yet.
+    if (!episode || (value && !episode.isReleased)) {
+      await syncSeries(series._id);
+
+      episodes = await api(`/library/${series._id}/episodes`);
+
+      episode = episodes.find(
+        (item) => item.externalEpisodeId === Number(externalEpisodeId),
+      );
+    }
+
+    if (!episode) {
+      throw new Error("Episode not found after synchronization.");
+    }
+
+    if (value && !episode.isReleased) {
+      throw new Error("This episode has not been released.");
+    }
+
+    const updated = await api(
+      `/library/${series._id}/episodes/${episode._id}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({
+          isWatched: value,
+        }),
+      },
+    );
+
+    return saveLocal(updated);
+  }
+
+  async function setSeasonWatched(externalId, seasonNumber, value) {
+    let series = await ensureSeries(externalId);
+
+    if (value) {
+      series = await syncSeries(series._id);
+    }
+
+    const updated = await api(
+      `/library/${series._id}/seasons/${seasonNumber}/progress`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({
+          isWatched: value,
+        }),
+      },
+    );
+
+    return saveLocal(updated);
+  }
+
+  async function setSeriesWatched(externalId, value) {
+    let series = await ensureSeries(externalId);
+
+    if (value) {
+      series = await syncSeries(series._id);
+    }
+
+    const updated = await api(`/library/${series._id}/progress`, {
+      method: "PATCH",
+      body: JSON.stringify({
+        isWatched: value,
+      }),
+    });
+
+    return saveLocal(updated);
+  }
+
+  async function syncSeries(id) {
+    const updated = await api(`/library/${id}/sync`, { method: "POST" });
+
+    return saveLocal(updated);
+  }
+
+  async function deleteSeries(id) {
+    await api(`/library/${id}`, {
+      method: "DELETE",
+    });
+
+    setItems((previous) => previous.filter((item) => item._id !== id));
+  }
+
   return (
     <LibraryContext.Provider
       value={{
@@ -122,6 +267,13 @@ export function LibraryProvider({ children }) {
         setWatched,
         syncMovie,
         deleteMovie,
+        findSeries,
+        setSeriesWatchlist,
+        setEpisodeWatched,
+        setSeasonWatched,
+        setSeriesWatched,
+        syncSeries,
+        deleteSeries,
       }}
     >
       {children}
