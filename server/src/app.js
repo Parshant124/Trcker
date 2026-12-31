@@ -2,6 +2,7 @@ import express from "express";
 import { createTmdb, ApiError } from "./services/tmdb.js";
 import { createLibraryRouter } from "./routes/library.js";
 import { createLibrary } from "./services/library.js";
+import { isReleased } from "./utils/episodes.js";
 
 export function createApp({
   databaseStatus = () => "not configured",
@@ -78,6 +79,63 @@ export function createApp({
       },
     });
   });
+
+  function parsePositiveInteger(value, label) {
+    const number = Number(value);
+
+    if (!/^\d+$/.test(value) || !Number.isSafeInteger(number) || number < 1) {
+      throw new ApiError(
+        400,
+        "INVALID_PARAMETER",
+        `${label} must be a positive integer.`,
+      );
+    }
+
+    return number;
+  }
+
+  app.get("/api/v1/discover/series/:externalId", async (req, res) => {
+    const externalId = parsePositiveInteger(
+      req.params.externalId,
+      "TMDB series ID",
+    );
+
+    const series = await tmdb.seriesDetails(externalId);
+
+    res.json({
+      success: true,
+      data: series,
+    });
+  });
+
+  app.get(
+    "/api/v1/discover/series/:externalId/season/:seasonNumber",
+    async (req, res) => {
+      const externalId = parsePositiveInteger(
+        req.params.externalId,
+        "TMDB series ID",
+      );
+
+      const seasonNumber = parsePositiveInteger(
+        req.params.seasonNumber,
+        "Season number",
+      );
+
+      const season = await tmdb.seasonDetails(externalId, seasonNumber);
+
+      res.json({
+        success: true,
+        data: {
+          ...season,
+
+          episodes: season.episodes.map((episode) => ({
+            ...episode,
+            isReleased: isReleased(episode),
+          })),
+        },
+      });
+    },
+  );
 
   app.use("/api/v1/library", createLibraryRouter({ tmdb }));
 

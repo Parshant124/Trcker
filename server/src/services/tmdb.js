@@ -1,3 +1,9 @@
+import {
+  averageRuntime,
+  isValidRuntime,
+  isValidDate,
+} from "../utils/episodes.js";
+
 export class ApiError extends Error {
   constructor(status, code, message) {
     super(message);
@@ -89,6 +95,168 @@ export function createTmdb({ token = "", fetcher = fetch } = {}) {
     };
   }
   return {
+    async seriesDetails(externalId) {
+      const series = await request(`/tv/${externalId}`, {
+        append_to_response: "credits,videos",
+      });
+
+      const cast = series.credits?.cast || [];
+
+      const videos = series.videos?.results || [];
+
+      const trailers = videos.filter(
+        (video) => video.site === "YouTube" && video.type === "Trailer",
+      );
+
+      const trailer =
+        trailers.find((video) => video.official) || trailers[0] || null;
+
+      const seasons = (series.seasons || [])
+        .filter((season) => season.season_number > 0)
+        .sort((a, b) => a.season_number - b.season_number)
+        .map((season) => ({
+          externalId: season.id,
+          seasonNumber: season.season_number,
+          title: season.name,
+          overview: season.overview || "",
+          posterPath: season.poster_path || null,
+          airDate: isValidDate(season.air_date) ? season.air_date : null,
+          episodeCount: season.episode_count || 0,
+        }));
+
+      return {
+        externalId: series.id,
+        mediaType: "tv",
+
+        title: series.name || "Untitled",
+        originalTitle: series.original_name || "",
+
+        overview: series.overview || "",
+        tagline: series.tagline || "",
+
+        posterPath: series.poster_path || null,
+        backdropPath: series.backdrop_path || null,
+
+        releaseDate: series.first_air_date || null,
+
+        lastAirDate: series.last_air_date || null,
+
+        seriesStatus: series.status || null,
+
+        inProduction: Boolean(series.in_production),
+
+        numberOfSeasons: seasons.length,
+
+        seriesAverageRuntime: averageRuntime(series.episode_run_time || []),
+
+        genres: (series.genres || []).map((genre) => genre.name),
+
+        rating: series.vote_count > 0 ? series.vote_average : null,
+
+        voteCount: series.vote_count || 0,
+
+        originalLanguage: series.original_language || null,
+
+        creators: (series.created_by || []).map((person) => ({
+          externalId: person.id,
+          name: person.name,
+          profilePath: person.profile_path || null,
+        })),
+
+        cast: cast.slice(0, 15).map((person) => ({
+          externalId: person.id,
+          name: person.name,
+          character: person.character || "",
+          profilePath: person.profile_path || null,
+        })),
+
+        seasons,
+
+        nextEpisodeToAir: series.next_episode_to_air
+          ? {
+              seasonNumber: series.next_episode_to_air.season_number,
+
+              episodeNumber: series.next_episode_to_air.episode_number,
+
+              title: series.next_episode_to_air.name,
+
+              airDate: series.next_episode_to_air.air_date || null,
+            }
+          : null,
+
+        trailer: trailer
+          ? {
+              key: trailer.key,
+              name: trailer.name,
+              site: trailer.site,
+              official: Boolean(trailer.official),
+            }
+          : null,
+      };
+    },
+
+    async seasonDetails(externalId, seasonNumber) {
+      if (!Number.isSafeInteger(seasonNumber) || seasonNumber < 1) {
+        throw new ApiError(
+          400,
+          "INVALID_SEASON",
+          "Season number must be a positive integer.",
+        );
+      }
+
+      const season = await request(`/tv/${externalId}/season/${seasonNumber}`);
+
+      const episodes = (season.episodes || [])
+        .filter(
+          (episode) =>
+            episode.season_number === seasonNumber &&
+            Number.isInteger(episode.episode_number) &&
+            episode.episode_number > 0,
+        )
+        .sort((a, b) => a.episode_number - b.episode_number)
+        .map((episode) => ({
+          externalEpisodeId: episode.id,
+
+          seasonNumber: episode.season_number,
+
+          episodeNumber: episode.episode_number,
+
+          title: episode.name || `Episode ${episode.episode_number}`,
+
+          overview: episode.overview || "",
+
+          airDate: isValidDate(episode.air_date) ? episode.air_date : null,
+
+          runtimeMinutes: isValidRuntime(episode.runtime)
+            ? episode.runtime
+            : null,
+
+          runtimeSource: isValidRuntime(episode.runtime) ? "actual" : "unknown",
+
+          stillPath: episode.still_path || null,
+
+          rating: episode.vote_count > 0 ? episode.vote_average : null,
+
+          voteCount: episode.vote_count || 0,
+        }));
+
+      return {
+        externalId: season.id,
+        seriesExternalId: externalId,
+        seasonNumber,
+
+        title: season.name || `Season ${seasonNumber}`,
+
+        overview: season.overview || "",
+
+        posterPath: season.poster_path || null,
+
+        airDate: isValidDate(season.air_date) ? season.air_date : null,
+
+        episodes,
+      };
+    },
+
     async movieDetails(externalId) {
       const movie = await request(`/movie/${externalId}`, {
         append_to_response: "credits,videos",
