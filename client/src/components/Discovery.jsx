@@ -5,6 +5,10 @@ import {
   useNavigate,
   useSearchParams,
 } from "react-router-dom";
+import { MediaStatus } from "./MediaStatus.jsx";
+import { MediaMetadata } from "./MediaMetadata.jsx";
+import { EpisodeProgress } from "./MediaProgress.jsx";
+import { mediaPresentation } from "../utils/mediaPresentation.js";
 import { useLibrary } from "../context/LibraryContext.jsx";
 import { QuickTrackingActions } from "./QuickTrackingActions.jsx";
 import { apiResponse } from "../services/api.js";
@@ -14,49 +18,29 @@ export async function getData(path, signal) {
   return apiResponse("/discover/" + path, { signal });
 }
 
-export function EpisodeProgress({ title, progress }) {
-  return (
-    <div className="card-series-progress">
-      <div className="progress-label">
-        <span>{progress.watchedEpisodes}/{progress.totalEpisodes} episodes</span>
-        <span>{progress.percentage}%</span>
-      </div>
-      <progress
-        aria-label={`${title} viewing progress`}
-        value={progress.percentage}
-        max={100}
-      />
-    </div>
-  );
-}
+export { EpisodeProgress };
 
-export function MediaCard({ item, showQuickActions = false, showProgress = true }) {
+export function MediaCard({ item, media, showQuickActions = false, showProgress = true }) {
   const [broken, setBroken] = useState(false);
   const { findMovie, findSeries } = useLibrary();
   const location = useLocation();
 
-  const isMovie = item.mediaType === "movie";
-
-  const saved = isMovie
-    ? findMovie(item.externalId)
-    : findSeries(item.externalId);
-
-  const hasWatched = isMovie
-    ? Boolean(saved?.isWatched)
-    : (saved?.progress?.watchedEpisodes || 0) > 0;
-
-  const hasPending = isMovie
-    ? !saved?.isWatched
-    : (saved?.progress?.pendingEpisodes || 0) > 0;
+  const model = media ?? mediaPresentation(
+    item,
+    item.mediaType === "movie"
+      ? findMovie(item.externalId)
+      : findSeries(item.externalId),
+  );
+  const { isMovie, progress, posterUrl } = model;
 
   const content = (
     <>
       <div className="poster">
-        {item.posterPath && !broken ? (
+        {posterUrl && !broken ? (
           <img
             loading="lazy"
-            src={"https://image.tmdb.org/t/p/w342" + item.posterPath}
-            alt={`${item.title} poster`}
+            src={posterUrl}
+            alt={`${model.item.title} poster`}
             onError={() => setBroken(true)}
           />
         ) : (
@@ -67,45 +51,11 @@ export function MediaCard({ item, showQuickActions = false, showProgress = true 
       <div className="media-info">
         <span className="tag">{isMovie ? "Movie" : "Series"}</span>
 
-        <div className="card-status-group">
-          {saved?.inWatchlist && (
-            <span className="card-status">✓ Watchlist</span>
-          )}
-
-          {hasWatched && (
-            <span className="card-status watched-status">
-              {isMovie ? "✓ Watched" : "✓ Has watched episodes"}
-            </span>
-          )}
-
-          {saved?.inWatchlist && hasPending && (
-            <span className="card-status pending-status">Pending</span>
-          )}
-
-          {!isMovie && saved?.progress && (
-            <span className="card-status">{saved.progress.status}</span>
-          )}
-        </div>
-
-        {showProgress && !isMovie && saved?.progress && (
-          <EpisodeProgress title={item.title} progress={saved.progress} />
+        <MediaStatus media={model} />
+        {showProgress && progress && (
+          <EpisodeProgress title={model.item.title} progress={progress} />
         )}
-
-        <h3>{item.title}</h3>
-
-        <p className="muted">
-          {item.releaseDate?.slice(0, 4) || "Unknown year"}
-          {" · "}
-          {item.rating == null ? "Not rated" : `★ ${item.rating.toFixed(1)}`}
-        </p>
-
-        <p className="genres">
-          {item.genres?.join(" · ") || "Genre unavailable"}
-        </p>
-
-        <p className="overview">
-          {item.overview || "No description available."}
-        </p>
+        <MediaMetadata media={model} />
       </div>
     </>
   );
@@ -114,19 +64,16 @@ export function MediaCard({ item, showQuickActions = false, showProgress = true 
     <article className="media-card">
       <Link
         className="media-link"
-        to={`/${isMovie ? "movie" : "tv"}/${item.externalId}`}
+        to={model.detailsUrl}
         state={{
           from: location.pathname + location.search,
         }}
-        aria-label={`View ${item.title} details`}
+        aria-label={`View ${model.item.title} details`}
       >
         {content}
       </Link>
       {showQuickActions && (
-        <QuickTrackingActions
-          key={`${item.mediaType}-${item.externalId}`}
-          item={item}
-        />
+        <QuickTrackingActions media={model} />
       )}
     </article>
   );

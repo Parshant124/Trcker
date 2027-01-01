@@ -1,11 +1,12 @@
 import React, { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useLibrary } from "../context/LibraryContext.jsx";
-import { EpisodeProgress, MediaCard } from "../components/Discovery.jsx";
+import { EpisodeProgress, DurationProgress } from "../components/MediaProgress.jsx";
+import { MediaCard } from "../components/Discovery.jsx";
 import { MovieActions } from "../components/MovieActions.jsx";
 import { SeriesLibraryActions } from "../components/SeriesLibraryActions.jsx";
 import { LibraryStatistics } from "../components/LibraryStatistics.jsx";
-import { formatDuration } from "../services/api.js";
+import { mediaPresentation } from "../utils/mediaPresentation.js";
 import {
   calculateLibraryStats,
   hasWatched,
@@ -113,52 +114,9 @@ function matchesProgress(item, status) {
   return progressStatus === statuses[status];
 }
 
-function durationText(duration) {
-  if (!duration || (duration.unknownCount && !duration.minutes)) {
-    return "Unknown duration";
-  }
-  return (duration.isEstimated ? "~" : "") + formatDuration(duration.minutes);
-}
-
-function DurationProgress({ item, showPending }) {
-  const watched = getItemDuration(item, "watched");
-  const total = getItemDuration(item, "total");
-  const pending = getItemDuration(item, "pending");
-
-  if (!total?.minutes || !watched || total.unknownCount) {
-    return (
-      <div>
-        <div>Watched: {durationText(watched)}</div>
-        {showPending && <div>Remaining: {durationText(pending)}</div>}
-        {total?.unknownCount > 0 && (
-          <small>Unknown runtimes excluded: {total.unknownCount}</small>
-        )}
-      </div>
-    );
-  }
-
-  const percentage = Math.round((watched.minutes / total.minutes) * 100);
-
-  return (
-    <div className="card-series-progress card-duration-progress">
-      <div className="progress-label">
-        <span>{durationText(watched)} / {durationText(total)}</span>
-        <span>{percentage}%</span>
-      </div>
-      <progress
-        aria-label={`${item.title} duration watched`}
-        value={watched.minutes}
-        max={total.minutes}
-      />
-      {showPending && pending?.minutes > 0 && (
-        <small>{durationText(pending)} remaining</small>
-      )}
-    </div>
-  );
-}
-
 function LibraryCard({ item, view, layout }) {
-  const isMovie = item.mediaType === "movie";
+  const media = mediaPresentation(item, item);
+  const { isMovie, progress, lastWatchedAt } = media;
   const isWatchedView = view === "watched";
   const compact = layout !== "cards";
   const card = useRef(null);
@@ -175,26 +133,26 @@ function LibraryCard({ item, view, layout }) {
           •••
         </button>
       )}
-      <MediaCard item={item} showProgress={!compact} />
+      <MediaCard media={media} showProgress={!compact} />
 
       <div className="library-card-meta combined-card-meta">
-        {compact && !isMovie && item.progress && (
-          <EpisodeProgress title={item.title} progress={item.progress} />
+        {compact && progress && (
+          <EpisodeProgress title={item.title} progress={progress} />
         )}
-        <DurationProgress item={item} showPending={!isWatchedView && !compact} />
+        <DurationProgress media={media} showPending={!isWatchedView && !compact} />
 
-        {getLastWatchedAt(item) && (
+        {lastWatchedAt && (
           <small className="muted">
             Last watched:{" "}
-            {new Date(getLastWatchedAt(item)).toLocaleDateString()}
+            {new Date(lastWatchedAt).toLocaleDateString()}
           </small>
         )}
       </div>
 
       {isMovie ? (
-        <MovieActions externalId={item.externalId} compact />
+        <MovieActions media={media} compact />
       ) : (
-        <SeriesLibraryActions item={item} />
+        <SeriesLibraryActions media={media} />
       )}
     </div>
   );

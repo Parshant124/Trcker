@@ -1,91 +1,23 @@
-import React, { useState, useRef } from "react";
-
+import React from "react";
 import { Link, useLocation } from "react-router-dom";
-
-import { useLibrary } from "../context/LibraryContext.jsx";
-
+import { useMediaActions } from "../hooks/useMediaActions.js";
 import { episodeCode } from "./SeriesProgress.jsx";
 import { LibraryActionButton } from "./LibraryActionButton.jsx";
 
-export function SeriesLibraryActions({ item }) {
-  const {
-    setSeriesWatchlist,
-    setSeriesWatched,
-    syncSeries,
-    deleteSeries,
-    refresh,
-  } = useLibrary();
-
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
-
-  const lock = useRef(false);
-
-  const progress = item.progress;
-  const next = progress?.nextEpisode;
-
+export function SeriesLibraryActions({ media }) {
+  const { inWatchlist, next, continueUrl } = media;
   const location = useLocation();
-
-  async function perform(action) {
-    if (lock.current) return;
-
-    lock.current = true;
-    setBusy(true);
-    setError(null);
-
-    try {
-      await action();
-    } catch (err) {
-      setError(err.message);
-      await refresh();
-    } finally {
-      lock.current = false;
-      setBusy(false);
-    }
-  }
-
-  function markAllWatched() {
-    if (
-      !window.confirm(
-        `Mark all released episodes of "${item.title}" as watched?`,
-      )
-    ) {
-      return;
-    }
-
-    perform(() => setSeriesWatched(item.externalId, true));
-  }
-
-  function resetProgress() {
-    if (!window.confirm(`Reset all watched progress for "${item.title}"?`)) {
-      return;
-    }
-
-    perform(() => setSeriesWatched(item.externalId, false));
-  }
-
-  function removeSeries() {
-    if (
-      !window.confirm(
-        `Permanently delete "${item.title}" and all its episode history?`,
-      )
-    ) {
-      return;
-    }
-
-    perform(() => deleteSeries(item._id));
-  }
+  const {
+    busy, disabled, error, canMarkAll, canReset, toggleWatchlist,
+    markAllWatched, resetProgress, sync, remove,
+  } = useMediaActions(media);
 
   return (
     <div className="movie-actions compact-actions series-card-actions">
       {next && (
         <Link
           className="library-continue-button"
-          to={
-            `/tv/${item.externalId}` +
-            `?season=${next.seasonNumber}` +
-            `&episode=${next.episodeNumber}`
-          }
+          to={continueUrl}
           state={{
             from: location.pathname + location.search,
           }}
@@ -96,27 +28,25 @@ export function SeriesLibraryActions({ item }) {
       )}
 
       <LibraryActionButton
-        icon={item.inWatchlist ? "remove" : "add"}
-        label={item.inWatchlist ? "Remove from Watchlist" : "Add to Watchlist"}
-        disabled={busy}
-        className={item.inWatchlist ? "selected-button" : ""}
-        onClick={() =>
-          perform(() => setSeriesWatchlist(item.externalId, !item.inWatchlist))
-        }
-        aria-pressed={Boolean(item.inWatchlist)}
+        icon={inWatchlist ? "remove" : "add"}
+        label={inWatchlist ? "Remove from Watchlist" : "Add to Watchlist"}
+        disabled={disabled}
+        className={inWatchlist ? "selected-button" : ""}
+        onClick={toggleWatchlist}
+        aria-pressed={inWatchlist}
       />
 
       <LibraryActionButton
         icon="complete"
         label="Mark all released episodes as watched"
-        disabled={busy || !progress?.pendingEpisodes}
+        disabled={disabled || !canMarkAll}
         onClick={markAllWatched}
       />
 
       <LibraryActionButton
         icon="reset"
         label="Reset series progress"
-        disabled={busy || !progress?.watchedEpisodes}
+        disabled={disabled || !canReset}
         onClick={resetProgress}
       />
 
@@ -125,16 +55,16 @@ export function SeriesLibraryActions({ item }) {
 
         <div>
           <button
-            disabled={busy}
-            onClick={() => perform(() => syncSeries(item._id))}
+            disabled={disabled}
+            onClick={sync}
           >
             Refresh metadata
           </button>
 
           <button
-            disabled={busy}
+            disabled={disabled}
             className="danger-button"
-            onClick={removeSeries}
+            onClick={remove}
           >
             Delete from Library
           </button>

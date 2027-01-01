@@ -1,110 +1,11 @@
-import React, { useState } from "react";
+import React from "react";
+import { useMediaActions } from "../hooks/useMediaActions.js";
 
-import { useLibrary } from "../context/LibraryContext.jsx";
-
-import { api } from "../services/api.js";
-
-export function QuickTrackingActions({ item }) {
-  const { items, loading, error: libraryError, refresh } = useLibrary();
-
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
-
-  const isSeries = item.mediaType === "tv";
-
-  const saved = items.find(
-    (entry) =>
-      entry.externalId === Number(item.externalId) &&
-      entry.mediaType === item.mediaType,
-  );
-
-  const inWatchlist = Boolean(saved?.inWatchlist);
-
-  const progress = saved?.progress;
-
-  const isFullyWatched = isSeries
-    ? Boolean(progress?.totalEpisodes > 0 && progress?.pendingEpisodes === 0)
-    : Boolean(saved?.isWatched);
-
-  const isPartiallyWatched =
-    isSeries && progress?.watchedEpisodes > 0 && !isFullyWatched;
-
-  const disabled = busy || loading || Boolean(libraryError);
-
-  async function ensureMedia() {
-    if (saved) return saved;
-
-    return api("/library", {
-      method: "POST",
-      body: JSON.stringify({
-        externalId: Number(item.externalId),
-        mediaType: item.mediaType,
-        inWatchlist: false,
-      }),
-    });
-  }
-
-  async function perform(action) {
-    if (disabled) return;
-
-    setBusy(true);
-    setError(null);
-
-    try {
-      await action();
-      await refresh();
-    } catch (err) {
-      setError(err.message);
-
-      // Reconcile any successfully saved changes.
-      await refresh();
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  function toggleWatchlist() {
-    return perform(async () => {
-      const media = await ensureMedia();
-
-      await api(`/library/${media._id}/watchlist`, {
-        method: "PATCH",
-        body: JSON.stringify({
-          inWatchlist: !inWatchlist,
-        }),
-      });
-    });
-  }
-
-  function toggleWatched() {
-    if (isSeries) {
-      const message = isFullyWatched
-        ? "Reset all watched episode progress for this series?"
-        : "Mark all released regular episodes of this series as watched?";
-
-      if (!window.confirm(message)) return;
-    } else if (isFullyWatched) {
-      if (!window.confirm("Mark this movie as unwatched?")) return;
-    }
-
-    return perform(async () => {
-      const media = await ensureMedia();
-
-      if (isSeries && !isFullyWatched) {
-        // Include newly released episodes.
-        await api(`/library/${media._id}/sync`, { method: "POST" });
-      }
-
-      const endpoint = isSeries ? "progress" : "watched";
-
-      await api(`/library/${media._id}/${endpoint}`, {
-        method: "PATCH",
-        body: JSON.stringify({
-          isWatched: !isFullyWatched,
-        }),
-      });
-    });
-  }
+export function QuickTrackingActions({ media }) {
+  const { inWatchlist, fullyWatched: isFullyWatched, partiallyWatched: isPartiallyWatched } = media;
+  const isSeries = !media.isMovie;
+  const { busy, error, disabled, canToggle, toggleWatchlist, toggleWatched } =
+    useMediaActions(media, { discovery: true });
 
   const watchedLabel = isFullyWatched
     ? "✓ Watched"
@@ -131,7 +32,7 @@ export function QuickTrackingActions({ item }) {
           isFullyWatched ? "is-active" : isPartiallyWatched ? "is-partial" : ""
         }`}
         aria-pressed={isFullyWatched}
-        disabled={disabled || (isSeries && progress?.totalEpisodes === 0)}
+        disabled={disabled || !canToggle}
         onClick={toggleWatched}
         title={
           isFullyWatched

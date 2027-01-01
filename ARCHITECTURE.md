@@ -2,6 +2,16 @@
 
 Handover date: 2027-01-01. Read with [AGENTS.md](AGENTS.md) and [PROGRESS.md](PROGRESS.md).
 
+## Stage 7.1 — Shared media presentation (current checkout)
+
+The approved layout roadmap places local AI at M13. Earlier M7 references describe the original plan. The following implementation notes supersede the historical card descriptions below.
+
+- `client/src/utils/mediaPresentation.js` prepares one read-only presentation object per card. Discovery supplies fresh metadata and a separate library match by media type and TMDB ID. Library cards use the saved record for both. The object is derived on render and never persisted.
+- Membership, status, last watched and durations use the exports of `shared/libraryStats.mjs`. Episode counts, percentage and next episode come from server progress. The duration bar divides watched minutes by total minutes only when the total is positive and complete. Estimated durations retain their marker. Movies have no partial playback state.
+- `MediaMetadata.jsx`, `MediaStatus.jsx` and `MediaProgress.jsx` render the existing fields and bars. The detailed grid places episode progress in the media link. Compact layouts place it alongside duration. Continue Watching navigates to the supplied episode without writing progress.
+- `client/src/hooks/useMediaActions.js` centralizes button availability, confirmation, pending state, error handling and a per-mounted-control lock. It delegates writes to Library Context. Series marking uses the context's existing sync-before-progress flow. Discovery refreshes after writes and failures. Library series actions refresh on failure. No new API or database fields are required.
+- Library loading, retry, layout selection, filtering, statistics and pagination remain page responsibilities. The existing three layouts share one local preference until Stage 7.2 is separately approved.
+
 ## 1. Evidence and status conventions
 
 This is a reconstruction of the agreed architecture, not a fresh design or a source audit of the latest checkout. Sources: original user specification (`Pasted text.txt`, 2026-12-29), historical archives `watchlist-v0.1.zip`, `trcker-v0.1.1.zip`, `trcker-v0.2.zip`, `trcker-v0.2.1.zip` (latest available complete source), associated README and milestone discussions through the Milestone 6 bug report. The v0.2.1 archive was inspected for package manifests, routes, components, TMDB service, Vite config and tests. Later work was provided as incremental chat patches and applied/verified by the owner where approved. The latest working tree, exact Git history, lockfile, installed packages, `.env` and Atlas contents are not available here.
@@ -302,6 +312,6 @@ OLLAMA_MODEL=qwen3:8b
 
 Vite proxy `/api` -> `http://127.0.0.1:5000`, host loopback. `server.js` uses Node `--env-file-if-exists=.env` via workspace scripts, not a separate dotenv dependency. Changing backend port requires updating proxy. See AGENTS.md for commands.
 
-## 9. Planned AI architecture (M7, not implemented)
+## 9. Planned AI architecture (original M7, deferred to M13)
 
 Owner chose Ollama + Qwen3 8B for personalized recommendations and read-only library context. Hardware discussed: Windows laptop, Intel i7-13620H, RTX 4060 laptop GPU, 16 GB RAM; 8 GB VRAM was assumed, verify before choosing context size/quantization. `OLLAMA_BASE_URL` and `OLLAMA_MODEL` already exist in old env template but do not imply running Ollama or an installed model. Dedicated AI interface planned. Backend selects/minimizes library context and deterministic stats; no direct model database access or writes, no rewatch inference, no secrets. Local inference is not equivalent to full offline app because Atlas/TMDB remain online. Optional Gemini was discussed for later, not selected for current implementation. AI endpoint schemas, prompt design, model installation state, streaming behavior, recommendation validation and final UI are not yet established. Do not invent them as current contracts. Check local machine and current official Ollama docs when actually implementing M7, not during M6 recovery.

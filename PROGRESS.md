@@ -1,6 +1,6 @@
 # PROGRESS.md — Trcker development handover
 
-**2027-01-01 — Milestones 1–5 are owner-approved. The confirmed Milestone 6 movie rendering crash is fixed. Live verification and owner approval remain pending.**
+**Stage 7.1 is implemented and awaiting owner verification. Stage 7.2 has not started.** The owner approved the revised roadmap and Stage 7.1 implementation. Historical M7–M9 references below and in the original handover instructions use the previous numbering.
 
 See [AGENTS.md](AGENTS.md) for agent constraints and [ARCHITECTURE.md](ARCHITECTURE.md) for the agreed design, contracts and expected file tree.
 
@@ -14,6 +14,12 @@ Watchlist and Watched cards now group two movie actions or three series actions 
 
 The library layout picker offers a poster grid, compact list and existing detailed cards (default). A shared localStorage preference applies to Watchlist and Watched. Chrome checks with mock data at 360, 768, 1100 and 1440px verified switching, keyboard reveal, and page and search retention. Physical touch interaction and live posters still need owner review. The build and 73 tests passed.
 
+### Stage 7.1 — Shared media presentation
+
+The three library layouts share metadata, status, episode and duration components and a derived card model. Discovery and library controls now use a common action hook and Library Context. Adding an unsaved series to Watchlist from discovery uses the existing context create-with-membership operation. This replaces the previous create-then-patch sequence. No server, schema, CSS, dependency or preference changes.
+
+Verification passed for 48 server tests, 32 client tests and the production build. Isolated Chrome checks with mock data covered Home, Search, both library views, saved and unsaved details, all three layouts at six widths, Continue Watching destinations, filtered totals, empty/error recovery, cancellation and sync-before-marking. Live Atlas, TMDB and physical touch were not tested. Owner review and separate approval are required before proceeding.
+
 ## 1. Evidence / verification boundary
 
 The owner has the configured, later-stage project on a local machine. The latest complete source archive available for this handover is `trcker-v0.2.1.zip`; all subsequent implementation was delivered as incremental code in chat. The original spec (`Pasted text.txt`), old archives, later implementation messages, approval messages, screenshots and bug reports were reviewed. No access to the current VS Code checkout, Git state, database or running local application was available. No new application code was changed or executed during this handover.
@@ -26,7 +32,21 @@ Use the following statuses carefully:
 
 Do not reconstruct the whole project from the old archive. Compare these notes against the live repository. A successful build does not establish successful rendering.
 
-## 2. Roadmap status
+## 2. Approved roadmap
+
+| Milestone | Current status |
+| --- | --- |
+| 1–5 — Foundation through synchronization | Approved |
+| 6 — UI refinement | Confirmed movie rendering error fixed. Final owner verification not recorded |
+| 7 — Layout customization | Stage 7.1 awaiting review |
+| 8 — Advanced library management | Planned |
+| 9 — Faster media interactions | Planned |
+| 10 — Cinematic experience and watching insights | Planned |
+| 11 — Collections and personalization | Planned, schema changes require separate approval |
+| 12 — Integration, optimization and QA | Planned |
+| 13 — Local AI integration | Deferred |
+
+### Original handover roadmap (historical)
 
 | Milestone | Status | Summary |
 | --- | --- | --- |
@@ -186,7 +206,7 @@ Run targeted unit tests while fixing regressions. The server root script does no
 
 Broader M8 test coverage should add route-level validation, database integration using isolated fixtures, concurrent/idempotent writes, incomplete metadata failures, API error and recovery scenarios, and frontend render/navigation regression tests where justified. Do not add an extensive framework before evaluating current dependencies and testing needs.
 
-## 8. Next milestones (not implemented)
+## 8. Original handover plans (historical numbering)
 
 ### M7: Local AI integration — after M6 approval
 

@@ -1,37 +1,19 @@
-import React, { useState } from "react";
+import React from "react";
 import { useLibrary } from "../context/LibraryContext.jsx";
+import { useMediaActions } from "../hooks/useMediaActions.js";
+import { mediaPresentation } from "../utils/mediaPresentation.js";
 import { LibraryActionButton } from "./LibraryActionButton.jsx";
 
-export function MovieActions({ externalId, compact = false, onSync }) {
+export function MovieActions({ media, externalId, compact = false, onSync }) {
+  const { findMovie } = useLibrary();
+  const model = media ?? mediaPresentation(
+    { mediaType: "movie", externalId },
+    findMovie(externalId),
+  );
+  const { saved: movie, inWatchlist, watched } = model;
   const {
-    findMovie,
-    setWatchlist,
-    setWatched,
-    syncMovie,
-    deleteMovie,
-    loading,
-    error: libraryError,
-  } = useLibrary();
-
-  const movie = findMovie(externalId);
-
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
-
-  async function perform(action) {
-    setBusy(true);
-    setError(null);
-
-    try {
-      await action();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const disabled = busy || loading || Boolean(libraryError);
+    busy, disabled, error, libraryError, toggleWatchlist, toggleWatched, sync, remove,
+  } = useMediaActions(model, { onSync });
 
   return (
     <div
@@ -39,44 +21,29 @@ export function MovieActions({ externalId, compact = false, onSync }) {
     >
       <LibraryActionButton
         compact={compact}
-        icon={movie?.inWatchlist ? "remove" : "add"}
-        label={movie?.inWatchlist ? "Remove from Watchlist" : "Add to Watchlist"}
-        className={movie?.inWatchlist ? "selected-button" : ""}
+        icon={inWatchlist ? "remove" : "add"}
+        label={inWatchlist ? "Remove from Watchlist" : "Add to Watchlist"}
+        className={inWatchlist ? "selected-button" : ""}
         disabled={disabled}
-        onClick={() =>
-          perform(() => setWatchlist(externalId, !movie?.inWatchlist))
-        }
-        aria-pressed={Boolean(movie?.inWatchlist)}
+        onClick={toggleWatchlist}
+        aria-pressed={inWatchlist}
       />
 
       <LibraryActionButton
         compact={compact}
-        icon={movie?.isWatched ? "unwatched" : "watched"}
-        label={movie?.isWatched ? "Mark as Unwatched" : "Mark as Watched"}
-        className={movie?.isWatched ? "watched-button" : ""}
+        icon={watched ? "unwatched" : "watched"}
+        label={watched ? "Mark as Unwatched" : "Mark as Watched"}
+        className={watched ? "watched-button" : ""}
         disabled={disabled}
-        onClick={() => {
-          if (
-            movie?.isWatched &&
-            !window.confirm("Mark this movie as unwatched?")
-          )
-            return;
-
-          perform(() => setWatched(externalId, !movie?.isWatched));
-        }}
-        aria-pressed={Boolean(movie?.isWatched)}
+        onClick={toggleWatched}
+        aria-pressed={watched}
       />
 
       {movie && !compact && (
         <>
           <button
             disabled={disabled}
-            onClick={() =>
-              perform(async () => {
-                await syncMovie(movie._id);
-                if (onSync) await onSync();
-              })
-            }
+            onClick={sync}
           >
             Refresh metadata
           </button>
@@ -84,17 +51,7 @@ export function MovieActions({ externalId, compact = false, onSync }) {
           <button
             className="danger-button"
             disabled={disabled}
-            onClick={() => {
-              const confirmed = window.confirm(
-                `Permanently delete "${movie.title}" ` +
-                  "from your library? This also removes " +
-                  "its watched history.",
-              );
-
-              if (confirmed) {
-                perform(() => deleteMovie(movie._id));
-              }
-            }}
+            onClick={remove}
           >
             Delete from Library
           </button>
