@@ -43,6 +43,18 @@ const layouts = [
     views: bothViews,
     path: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
   },
+  {
+    id: "compact",
+    label: "Compact List",
+    views: bothViews,
+    path: "M3 5h1m4 0h13 M3 12h1m4 0h13 M3 19h1m4 0h13",
+  },
+  {
+    id: "table",
+    label: "Advanced Table",
+    views: bothViews,
+    path: "M3 4h18v16H3z M3 9h18 M3 14h18 M10 9v11",
+  },
 ];
 
 export function layoutsFor(view) {

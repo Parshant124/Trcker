@@ -7,15 +7,12 @@ import { MovieActions } from "../components/MovieActions.jsx";
 import { SeriesLibraryActions } from "../components/SeriesLibraryActions.jsx";
 import { LibraryStatistics } from "../components/LibraryStatistics.jsx";
 import { mediaPresentation } from "../utils/mediaPresentation.js";
-import {
-  calculateLibraryStats,
-  hasWatched,
-  hasPending,
-  getProgressStatus,
-  getItemDuration,
-  getCompletion,
-  getLastWatchedAt,
-} from "../utils/libraryStats.js";
+import { calculateLibraryStats, hasWatched } from "../utils/libraryStats.js";
+import { filterLibrary, activeFilters } from "../utils/libraryFilters.js";
+import { sortLibrary } from "../utils/librarySorting.js";
+import { CompactList } from "../components/CompactList.jsx";
+import { LibraryTable } from "../components/LibraryTable.jsx";
+import { AdvancedLibraryFilters } from "../components/AdvancedLibraryFilters.jsx";
 import {
   LoadingState,
   ErrorState,
@@ -29,58 +26,7 @@ import {
 import { LibraryDisplaySettings } from "../components/LibraryDisplaySettings.jsx";
 import { displayDefaults, displayStyle, readDisplay, saveDisplay } from "../utils/libraryDisplay.js";
 
-function timestamp(value) {
-  if (!value) return 0;
-
-  const result = new Date(value).getTime();
-
-  return Number.isFinite(result) ? result : 0;
-}
-
-function compareDuration(a, b, mode) {
-  const first = getItemDuration(a, mode);
-  const second = getItemDuration(b, mode);
-
-  const firstUnknown =
-    !first || (first.unknownCount > 0 && first.minutes === 0);
-
-  const secondUnknown =
-    !second || (second.unknownCount > 0 && second.minutes === 0);
-
-  if (firstUnknown && !secondUnknown) {
-    return 1;
-  }
-
-  if (!firstUnknown && secondUnknown) {
-    return -1;
-  }
-
-  return (second?.minutes || 0) - (first?.minutes || 0);
-}
-
-function matchesProgress(item, status) {
-  if (status === "all") return true;
-
-  if (status === "pending") {
-    return hasPending(item);
-  }
-
-  if (status === "watched") {
-    return hasWatched(item);
-  }
-
-  const progressStatus = getProgressStatus(item);
-
-  const statuses = {
-    not_started: "Not Started",
-    in_progress: "In Progress",
-    caught_up: "Caught Up",
-    completed: "Completed",
-    not_released: "Not Released",
-  };
-
-  return progressStatus === statuses[status];
-}
+import { tableDefaults } from "../utils/libraryColumns.js";
 
 function LibraryCard({ item, view, layout, settings }) {
   const media = mediaPresentation(item, item);
@@ -156,27 +102,25 @@ export function LibraryPage({ view }) {
   }
 
   function changeDisplay(next) {
-    setPreferences({ ...preferences, [layout]: next ?? displayDefaults });
+    const defaults = layout === "table" ? tableDefaults : displayDefaults;
+    setPreferences({ ...preferences, [layout]: next ?? defaults });
     saveDisplay(view, layout, next);
   }
 
   const isWatchedView = view === "watched";
+  const [filters, setFilters] = useState({});
+  const [sort, setSort] = useState(isWatchedView ? "-lastWatched" : "-added");
+  const hasActiveFilters = activeFilters(filters).length > 0;
 
-  const [query, setQuery] = useState("");
-  const [mediaType, setMediaType] = useState("all");
+  function changeFilters(next) {
+    setFilters(next);
+    setPage(1);
+  }
 
-  const [genre, setGenre] = useState("all");
-  const [status, setStatus] = useState("all");
-
-  const [sort, setSort] = useState(
-    isWatchedView ? "recently_watched" : "recent",
-  );
-
-  const hasActiveFilters =
-    query.trim() !== "" ||
-    mediaType !== "all" ||
-    genre !== "all" ||
-    status !== "all";
+  function changeSort(next) {
+    setSort(next);
+    setPage(1);
+  }
 
   // Determine membership independently
   // of search, filters and sorting.
@@ -199,91 +143,9 @@ export function LibraryPage({ view }) {
   // Overall statistics ignore all filters.
   const statistics = useMemo(() => calculateLibraryStats(library), [library]);
 
-  // Apply search and filters together.
-  const filtered = useMemo(() => {
-    const search = query.trim().toLowerCase();
-
-    return library.filter((item) => {
-      const matchesQuery = item.title.toLowerCase().includes(search);
-
-      const matchesType = mediaType === "all" || item.mediaType === mediaType;
-
-      const matchesGenre = genre === "all" || item.genres?.includes(genre);
-
-      return (
-        matchesQuery &&
-        matchesType &&
-        matchesGenre &&
-        matchesProgress(item, status)
-      );
-    });
-  }, [library, query, mediaType, genre, status]);
-
-  // Filtered statistics are independent
-  // of the selected sorting order.
-  const filteredStatistics = useMemo(
-    () => calculateLibraryStats(filtered),
-    [filtered],
-  );
-
-  const sorted = useMemo(() => {
-    return [...filtered].sort((a, b) => {
-      let result = 0;
-
-      switch (sort) {
-        case "title":
-          result = a.title.localeCompare(b.title);
-          break;
-
-        case "title_desc":
-          result = b.title.localeCompare(a.title);
-          break;
-
-        case "rating":
-          result = (b.rating ?? -1) - (a.rating ?? -1);
-          break;
-
-        case "runtime":
-          result = compareDuration(a, b, isWatchedView ? "watched" : "total");
-          break;
-
-        case "pending_runtime":
-          result = compareDuration(a, b, "pending");
-          break;
-
-        case "watched_runtime":
-          result = compareDuration(a, b, "watched");
-          break;
-
-        case "completion":
-          result = getCompletion(b) - getCompletion(a);
-          break;
-
-        case "release":
-          result = timestamp(b.releaseDate) - timestamp(a.releaseDate);
-          break;
-
-        case "recently_watched":
-          result =
-            timestamp(getLastWatchedAt(b)) - timestamp(getLastWatchedAt(a));
-          break;
-
-        case "oldest":
-          result = timestamp(a.addedAt) - timestamp(b.addedAt);
-          break;
-
-        case "recent":
-        default:
-          result = timestamp(b.addedAt) - timestamp(a.addedAt);
-      }
-
-      return (
-        result ||
-        a.title.localeCompare(b.title) ||
-        String(a._id).localeCompare(String(b._id))
-      );
-    });
-  }, [filtered, sort, isWatchedView]);
+  const filtered = useMemo(() => filterLibrary(library, filters), [library, filters]);
+  const filteredStatistics = useMemo(() => calculateLibraryStats(filtered), [filtered]);
+  const sorted = useMemo(() => sortLibrary(filtered, sort), [filtered, sort]);
 
   const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
   const currentPage = Math.min(page, totalPages);
@@ -304,11 +166,7 @@ export function LibraryPage({ view }) {
   }
 
   function resetFilters() {
-    setPage(1);
-    setQuery("");
-    setMediaType("all");
-    setGenre("all");
-    setStatus("all");
+    changeFilters({});
   }
 
   if (loading) {
@@ -351,107 +209,14 @@ export function LibraryPage({ view }) {
 
       <LibraryStatistics stats={statistics} view={view} />
 
-      <div className="library-filters" onChange={() => setPage(1)}>
-        <input
-          type="search"
-          placeholder="Search your library..."
-          aria-label="Search your library"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-
-        <select
-          aria-label="Filter by media type"
-          value={mediaType}
-          onChange={(event) => setMediaType(event.target.value)}
-        >
-          <option value="all">All media types</option>
-
-          <option value="movie">Movies</option>
-
-          <option value="tv">Series</option>
-        </select>
-
-        <select
-          aria-label="Filter by genre"
-          value={genre}
-          onChange={(event) => setGenre(event.target.value)}
-        >
-          <option value="all">All genres</option>
-
-          {genres.map((item) => (
-            <option key={item} value={item}>
-              {item}
-            </option>
-          ))}
-        </select>
-
-        <select
-          aria-label="Filter by progress"
-          value={status}
-          onChange={(event) => setStatus(event.target.value)}
-        >
-          <option value="all">All progress statuses</option>
-
-          {!isWatchedView && (
-            <>
-              <option value="pending">Has pending content</option>
-
-              <option value="watched">Has watched content</option>
-
-              <option value="not_started">Not Started</option>
-
-              <option value="not_released">Not Released</option>
-            </>
-          )}
-
-          <option value="in_progress">In Progress</option>
-
-          <option value="caught_up">Caught Up</option>
-
-          <option value="completed">Completed</option>
-        </select>
-
-        <select
-          aria-label="Sort library"
-          value={sort}
-          onChange={(event) => setSort(event.target.value)}
-        >
-          <option value="recent">Recently added</option>
-
-          <option value="recently_watched">Recently watched</option>
-
-          <option value="oldest">Oldest added</option>
-
-          <option value="title">Title A-Z</option>
-
-          <option value="title_desc">Title Z-A</option>
-
-          <option value="rating">Highest rated</option>
-
-          <option value="runtime">
-            {isWatchedView
-              ? "Longest watched duration"
-              : "Longest total duration"}
-          </option>
-
-          {!isWatchedView && (
-            <>
-              <option value="pending_runtime">Longest pending duration</option>
-
-              <option value="watched_runtime">Longest watched duration</option>
-            </>
-          )}
-
-          <option value="completion">Highest completion</option>
-
-          <option value="release">Newest release</option>
-        </select>
-
-        <button disabled={!hasActiveFilters} onClick={resetFilters}>
-          Reset filters
-        </button>
-      </div>
+      <AdvancedLibraryFilters
+        view={view}
+        genres={genres}
+        filters={filters}
+        onChange={changeFilters}
+        sort={sort}
+        onSort={changeSort}
+      />
 
       {hasActiveFilters && (
         <LibraryStatistics stats={filteredStatistics} view={view} filtered />
@@ -498,7 +263,11 @@ export function LibraryPage({ view }) {
         <LibraryDisplaySettings layout={layout} settings={settings} onChange={changeDisplay} />
       )}
 
-      {visible.length > 0 ? (
+      {visible.length > 0 && layout === "compact" ? (
+        <CompactList items={visible} settings={settings} />
+      ) : visible.length > 0 && layout === "table" ? (
+        <LibraryTable items={visible} settings={settings} sort={sort} onSort={changeSort} />
+      ) : visible.length > 0 ? (
         <div
           className={`media-grid library-${layout}`}
           style={displayStyle(settings)}

@@ -14,7 +14,7 @@ function memoryStorage() {
 
 test("page sizes persist by section independently of layout", () => {
   const store = memoryStorage();
-  assert.deepEqual(pageSizes, [10, 15, 20, 25, 30, 35, 40, 45, 50]);
+  assert.deepEqual(pageSizes, [10, 15, 25, 40, 50]);
   assert.equal(readPageSize("watchlist", store), 15);
   savePageSize("watchlist", 50, store);
   savePageSize("watched", 10, store);
@@ -32,10 +32,10 @@ test("invalid or blocked page size preferences use the default safely", () => {
   savePageSize("watched", 20, { setItem: fail });
 });
 
-test("both sections offer only the three implemented layouts", () => {
+test("both sections offer the five implemented layouts", () => {
   for (const view of ["watchlist", "watched"]) {
     assert.deepEqual(layoutsFor(view).map(({ label }) => label), [
-      "Detailed Grid", "Wide Row", "Poster Grid",
+      "Detailed Grid", "Wide Row", "Poster Grid", "Compact List", "Advanced Table",
     ]);
     assert.equal(readLayout(view, memoryStorage()), "cards");
   }
@@ -55,7 +55,7 @@ test("legacy preference initializes each section until it has its own choice", (
 
 test("unavailable layouts are ignored and invalid selections fall back safely", () => {
   const store = memoryStorage();
-  store.setItem("trcker.libraryLayout", "table");
+  store.setItem("trcker.libraryLayout", "kanban");
   assert.equal(readLayout("watched", store), "cards");
   saveLayout("watched", "list", store);
   saveLayout("watched", "timeline", store);

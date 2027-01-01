@@ -1,6 +1,12 @@
 # PROGRESS.md — Trcker development handover
 
-**Milestone 7 implementation is complete and awaiting owner verification.** Stage 7.2 was approved with the Detailed Grid and Poster Grid icons exchanged. The owner authorized finishing 7.3–7.5 together. Historical M7–M9 references below use the previous numbering.
+**Stages 8.1–8.3 are implemented and awaiting owner verification.** The owner approved these three stages together. Stage 8.4 has not started. Historical M7–M9 references below use the previous numbering.
+
+### Stages 8.1–8.3 — Compact List, Advanced Table and filters
+
+Both sections now have five layouts. Table visibility is saved separately for Watchlist and Watched. All layouts share range filters, removable filters, sort direction, counts, statistics and pagination. The existing page-size assertion now matches the configured 10, 15, 25, 40 and 50 options.
+
+Verification passed for 55 server and 47 client tests and the production build. Isolated Chrome checks with synthetic data covered five layouts across both sections at six widths, 73px desktop compact rows, combined filters, sorting across pages, column persistence, cancellation and single confirmed series updates. Live data and physical touch remain for owner review.
 
 ### Stage 7.7 — Episode marking confirmation
 
@@ -65,7 +71,7 @@ Do not reconstruct the whole project from the old archive. Compare these notes a
 | 1–5 — Foundation through synchronization | Approved |
 | 6 — UI refinement | Confirmed movie rendering error fixed. Final owner verification not recorded |
 | 7 — Layout customization | Implemented, awaiting owner review |
-| 8 — Advanced library management | Planned |
+| 8 — Advanced library management | 8.1–8.3 implemented, awaiting review |
 | 9 — Faster media interactions | Planned |
 | 10 — Cinematic experience and watching insights | Planned |
 | 11 — Collections and personalization | Planned, schema changes require separate approval |

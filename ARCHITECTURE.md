@@ -24,6 +24,14 @@ Wide Row uses a 2:3 thumbnail, metadata, status, progress and actions. On narrow
 
 `LibraryDisplaySettings.jsx` edits layout-specific settings held by LibraryPage. `libraryDisplay.js` validates the stored values under `trcker.display.<view>.<layout>`. Reset clears only the current key. A blocked write leaves settings usable in the mounted page. Automatic column counts for small, medium and large cards are six, five and four respectively. Explicit counts override automatic sizing until card size changes. Responsive CSS caps columns by available width. Wide Row uses thumbnail size instead. Preferences affect presentation only, independently of filtering, pagination, statistics and tracking.
 
+## Stages 8.1–8.3 — Library views, filters and sorting
+
+Compact List (`compact`) and Advanced Table (`table`) share row links, posters and the existing movie and series controls. The table uses native headers, directional sorting, a sticky header row and a local scroll region. Display saves visible columns through the per-section preference mechanism. Title stays visible for navigation.
+
+LibraryPage selects view membership, computes overall statistics, applies `libraryFilters.js`, computes filtered statistics, sorts with `librarySorting.js` and finally paginates. All layouts consume that page. Table headers and the sort toolbar use the same field and direction. Unknown sort values come last in both directions. Clearing filters keeps sorting. Membership filtering is available in Watched and watched-content filtering in Watchlist, since the other view already imposes each condition.
+
+Ranges are inclusive. Last watched uses the browser's local calendar day. Episode completion requires a series with released episodes. Remaining minutes accept estimates but exclude incomplete pending durations when filtering. The table uses shared duration indicators. No new API, tracking or persistence contracts were introduced on the server.
+
 ## 1. Evidence and status conventions
 
 This is a reconstruction of the agreed architecture, not a fresh design or a source audit of the latest checkout. Sources: original user specification (`Pasted text.txt`, 2026-12-29), historical archives `watchlist-v0.1.zip`, `trcker-v0.1.1.zip`, `trcker-v0.2.zip`, `trcker-v0.2.1.zip` (latest available complete source), associated README and milestone discussions through the Milestone 6 bug report. The v0.2.1 archive was inspected for package manifests, routes, components, TMDB service, Vite config and tests. Later work was provided as incremental chat patches and applied/verified by the owner where approved. The latest working tree, exact Git history, lockfile, installed packages, `.env` and Atlas contents are not available here.

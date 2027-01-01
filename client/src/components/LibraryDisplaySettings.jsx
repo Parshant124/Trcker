@@ -1,5 +1,6 @@
 import React from "react";
 import { displayOptions } from "../utils/libraryDisplay.js";
+import { columns } from "../utils/libraryColumns.js";
 
 const choices = {
   size: "Card size", density: "Grid density", columns: "Cards per row",
@@ -21,8 +22,9 @@ export function LibraryDisplaySettings({ layout, settings, onChange }) {
 
   return (
     <div className="display-settings" id="library-display" role="group" aria-label="Display settings">
-      <div className="display-choices">
+      {layout === "table" ? <strong>Visible columns</strong> : <div className="display-choices">
         {Object.entries(choices).map(([field, label]) => {
+          if (layout === "compact" && field !== "spacing") return null;
           if (layout === "list" && ["columns", "density", "ratio"].includes(field)) return null;
           return (
             <label key={field}>
@@ -33,9 +35,11 @@ export function LibraryDisplaySettings({ layout, settings, onChange }) {
             </label>
           );
         })}
-      </div>
+      </div>}
       <div className="display-fields">
-        {Object.entries(fields).map(([field, label]) => {
+        {Object.entries(layout === "table" ? columns : fields).map(([field, label]) => {
+          if (field === "title") return null;
+          if (layout === "compact" && ["description", "genres"].includes(field)) return null;
           if (field === "description" && layout === "posters") return null;
           return (
             <label key={field}>
@@ -50,7 +54,7 @@ export function LibraryDisplaySettings({ layout, settings, onChange }) {
         })}
         <button type="button" onClick={() => onChange(null)}>Reset to Defaults</button>
       </div>
-      {layout !== "list" && (
+      {["cards", "posters"].includes(layout) && (
         <small className="muted">
           Card size sets the automatic column count. Choose a number to override it when space permits.
         </small>

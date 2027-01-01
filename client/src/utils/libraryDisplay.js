@@ -1,3 +1,5 @@
+import { tableDefaults } from "./libraryColumns.js";
+
 export const displayDefaults = {
   size: "Medium",
   density: "Standard",
@@ -27,7 +29,7 @@ function key(view, layout) {
 }
 
 export function readDisplay(view, layout, storage) {
-  const result = { ...displayDefaults };
+  const result = { ...(layout === "table" ? tableDefaults : displayDefaults) };
   try {
     const saved = JSON.parse((storage ?? window.localStorage).getItem(key(view, layout)));
     for (const field of Object.keys(result)) {
