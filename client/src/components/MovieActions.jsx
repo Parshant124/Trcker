@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useLibrary } from "../context/LibraryContext.jsx";
+import { LibraryActionButton } from "./LibraryActionButton.jsx";
 
 export function MovieActions({ externalId, compact = false, onSync }) {
   const {
@@ -36,18 +37,22 @@ export function MovieActions({ externalId, compact = false, onSync }) {
     <div
       className={compact ? "movie-actions compact-actions" : "movie-actions"}
     >
-      <button
+      <LibraryActionButton
+        compact={compact}
+        icon={movie?.inWatchlist ? "remove" : "add"}
+        label={movie?.inWatchlist ? "Remove from Watchlist" : "Add to Watchlist"}
         className={movie?.inWatchlist ? "selected-button" : ""}
         disabled={disabled}
         onClick={() =>
           perform(() => setWatchlist(externalId, !movie?.inWatchlist))
         }
         aria-pressed={Boolean(movie?.inWatchlist)}
-      >
-        {movie?.inWatchlist ? "✓ Remove from Watchlist" : "+ Add to Watchlist"}
-      </button>
+      />
 
-      <button
+      <LibraryActionButton
+        compact={compact}
+        icon={movie?.isWatched ? "unwatched" : "watched"}
+        label={movie?.isWatched ? "Mark as Unwatched" : "Mark as Watched"}
         className={movie?.isWatched ? "watched-button" : ""}
         disabled={disabled}
         onClick={() => {
@@ -60,9 +65,7 @@ export function MovieActions({ externalId, compact = false, onSync }) {
           perform(() => setWatched(externalId, !movie?.isWatched));
         }}
         aria-pressed={Boolean(movie?.isWatched)}
-      >
-        {movie?.isWatched ? "✓ Mark as Unwatched" : "Mark as Watched"}
-      </button>
+      />
 
       {movie && !compact && (
         <>

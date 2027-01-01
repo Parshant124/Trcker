@@ -8,6 +8,12 @@ See [AGENTS.md](AGENTS.md) for agent constraints and [ARCHITECTURE.md](ARCHITECT
 
 Watchlist and Watched now display 15 titles per page in the five-column desktop grid. Search, filter and sort changes return to page 1. Statistics still use the full view or all filtered matches. The production build and 73 tests passed. Chrome checks with 31 synthetic titles verified both views, including paging, sorting, genre filtering, reset and search. Card orientation controls remain a separate follow-up.
 
+Watchlist shows watched and pending times inside the proportional bar without a 25% cutoff. Watched shows only watched time in a single green block. Chrome verified overall and filtered statistics in both views with synthetic data. The build and 73 tests passed.
+
+Watchlist and Watched cards now group two movie actions or three series actions in one row with titled, accessible SVG buttons. Continue Watching and More actions remain separate. Chrome checked both views at 360px and 1440px with mock data. The build and 73 tests passed.
+
+The library layout picker offers a poster grid, compact list and existing detailed cards (default). A shared localStorage preference applies to Watchlist and Watched. Chrome checks with mock data at 360, 768, 1100 and 1440px verified switching, keyboard reveal, and page and search retention. Physical touch interaction and live posters still need owner review. The build and 73 tests passed.
+
 ## 1. Evidence / verification boundary
 
 The owner has the configured, later-stage project on a local machine. The latest complete source archive available for this handover is `trcker-v0.2.1.zip`; all subsequent implementation was delivered as incremental code in chat. The original spec (`Pasted text.txt`), old archives, later implementation messages, approval messages, screenshots and bug reports were reviewed. No access to the current VS Code checkout, Git state, database or running local application was available. No new application code was changed or executed during this handover.

@@ -14,7 +14,23 @@ export async function getData(path, signal) {
   return apiResponse("/discover/" + path, { signal });
 }
 
-export function MediaCard({ item, showQuickActions = false }) {
+export function EpisodeProgress({ title, progress }) {
+  return (
+    <div className="card-series-progress">
+      <div className="progress-label">
+        <span>{progress.watchedEpisodes}/{progress.totalEpisodes} episodes</span>
+        <span>{progress.percentage}%</span>
+      </div>
+      <progress
+        aria-label={`${title} viewing progress`}
+        value={progress.percentage}
+        max={100}
+      />
+    </div>
+  );
+}
+
+export function MediaCard({ item, showQuickActions = false, showProgress = true }) {
   const [broken, setBroken] = useState(false);
   const { findMovie, findSeries } = useLibrary();
   const location = useLocation();
@@ -71,23 +87,8 @@ export function MediaCard({ item, showQuickActions = false }) {
           )}
         </div>
 
-        {!isMovie && saved?.progress && (
-          <div className="card-series-progress">
-            <div className="progress-label">
-              <span>
-                {saved.progress.watchedEpisodes}/{saved.progress.totalEpisodes}
-                {" episodes"}
-              </span>
-
-              <span>{saved.progress.percentage}%</span>
-            </div>
-
-            <progress
-              aria-label={`${item.title} viewing progress`}
-              value={saved.progress.percentage}
-              max={100}
-            />
-          </div>
+        {showProgress && !isMovie && saved?.progress && (
+          <EpisodeProgress title={item.title} progress={saved.progress} />
         )}
 
         <h3>{item.title}</h3>

@@ -5,6 +5,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useLibrary } from "../context/LibraryContext.jsx";
 
 import { episodeCode } from "./SeriesProgress.jsx";
+import { LibraryActionButton } from "./LibraryActionButton.jsx";
 
 export function SeriesLibraryActions({ item }) {
   const {
@@ -76,7 +77,7 @@ export function SeriesLibraryActions({ item }) {
   }
 
   return (
-    <div className="movie-actions compact-actions">
+    <div className="movie-actions compact-actions series-card-actions">
       {next && (
         <Link
           className="library-continue-button"
@@ -94,30 +95,30 @@ export function SeriesLibraryActions({ item }) {
         </Link>
       )}
 
-      <button
+      <LibraryActionButton
+        icon={item.inWatchlist ? "remove" : "add"}
+        label={item.inWatchlist ? "Remove from Watchlist" : "Add to Watchlist"}
         disabled={busy}
         className={item.inWatchlist ? "selected-button" : ""}
         onClick={() =>
           perform(() => setSeriesWatchlist(item.externalId, !item.inWatchlist))
         }
         aria-pressed={Boolean(item.inWatchlist)}
-      >
-        {item.inWatchlist ? "✓ Remove from Watchlist" : "+ Add to Watchlist"}
-      </button>
+      />
 
-      <button
+      <LibraryActionButton
+        icon="complete"
+        label="Mark all released episodes as watched"
         disabled={busy || !progress?.pendingEpisodes}
         onClick={markAllWatched}
-      >
-        Mark all released watched
-      </button>
+      />
 
-      <button
+      <LibraryActionButton
+        icon="reset"
+        label="Reset series progress"
         disabled={busy || !progress?.watchedEpisodes}
         onClick={resetProgress}
-      >
-        Reset series progress
-      </button>
+      />
 
       <details className="library-more-actions">
         <summary>More actions</summary>

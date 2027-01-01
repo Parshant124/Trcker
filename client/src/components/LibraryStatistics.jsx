@@ -2,11 +2,9 @@ import React from "react";
 
 import { formatDuration } from "../services/api.js";
 
-import { DurationValue } from "./SeriesProgress.jsx";
-
 /* Reusable proportional counter */
 
-function ProportionalBar({ segments, emptyLabel = "0" }) {
+function ProportionalBar({ segments }) {
   const total = segments.reduce((sum, segment) => sum + segment.value, 0);
 
   return (
@@ -34,14 +32,14 @@ function ProportionalBar({ segments, emptyLabel = "0" }) {
                 }}
                 title={`${segment.label}: ${segment.display ?? segment.value}`}
               >
-                {percentage >= (segment.minLabelPercentage ?? 12) && (
+                {percentage >= 12 && (
                   <strong>{segment.display ?? segment.value}</strong>
                 )}
               </div>
             );
           })
       ) : (
-        <div className="proportional-empty">{emptyLabel}</div>
+        <div className="proportional-empty">0</div>
       )}
     </div>
   );
@@ -190,6 +188,8 @@ function DurationCard({ stats }) {
   const total = stats.totalDuration;
   const watched = stats.watchedDuration;
   const pending = stats.pendingDuration;
+  const minutes = watched.minutes + pending.minutes;
+  const split = minutes ? (100 * watched.minutes) / minutes : 0;
 
   return (
     <article
@@ -201,28 +201,25 @@ function DurationCard({ stats }) {
       <div className="compact-stat-heading">
         <h3>Total duration</h3>
 
-        <strong className="overview-total">{durationText(total)}</strong>
+        <strong className="overview-total">
+          {durationText(total)}
+        </strong>
       </div>
 
-      <ProportionalBar
-        emptyLabel={total.unknownCount > 0 ? "Unknown duration" : "0m"}
-        segments={[
-          {
-            label: "Watched duration",
-            value: watched.minutes,
-            display: durationText(watched),
-            className: "segment-watched",
-            minLabelPercentage: 25,
-          },
-          {
-            label: "Pending duration",
-            value: pending.minutes,
-            display: durationText(pending),
-            className: "segment-pending",
-            minLabelPercentage: 25,
-          },
-        ]}
-      />
+      <div className="proportional-stat" aria-hidden="true">
+        {minutes > 0 ? (
+          <div className="duration-split" style={{ "--watched": `${split}%` }}>
+            {watched.minutes > 0 && (
+              <strong className="label-watched">{durationText(watched)}</strong>
+            )}
+            {pending.minutes > 0 && (
+              <strong className="label-pending">{durationText(pending)}</strong>
+            )}
+          </div>
+        ) : (
+          <div className="proportional-empty">{durationText(total)}</div>
+        )}
+      </div>
 
       <div className="proportional-labels">
         <div className="duration-legend label-watched">
@@ -275,14 +272,11 @@ function WatchedStatistics({ stats }) {
           <h3>Watched duration</h3>
         </div>
 
-        <div
-          className="
-          single-watched-stat
-          single-duration-stat
-        "
-        >
-          <DurationValue duration={stats.watchedDuration} />
+        <div className="single-watched-stat">
+          <strong>{durationText(stats.watchedDuration)}</strong>
         </div>
+
+        <DurationNotes duration={stats.watchedDuration} />
       </article>
     </div>
   );
