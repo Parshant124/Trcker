@@ -42,6 +42,7 @@ export function MovieActions({ externalId, compact = false, onSync }) {
         onClick={() =>
           perform(() => setWatchlist(externalId, !movie?.inWatchlist))
         }
+        aria-pressed={Boolean(movie?.inWatchlist)}
       >
         {movie?.inWatchlist ? "✓ Remove from Watchlist" : "+ Add to Watchlist"}
       </button>
@@ -58,6 +59,7 @@ export function MovieActions({ externalId, compact = false, onSync }) {
 
           perform(() => setWatched(externalId, !movie?.isWatched));
         }}
+        aria-pressed={Boolean(movie?.isWatched)}
       >
         {movie?.isWatched ? "✓ Mark as Unwatched" : "Mark as Watched"}
       </button>

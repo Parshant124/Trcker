@@ -1,19 +1,11 @@
 import React, { useMemo, useState } from "react";
-
 import { Link } from "react-router-dom";
-
 import { useLibrary } from "../context/LibraryContext.jsx";
-
 import { MediaCard } from "../components/Discovery.jsx";
-
 import { MovieActions } from "../components/MovieActions.jsx";
-
 import { SeriesLibraryActions } from "../components/SeriesLibraryActions.jsx";
-
 import { LibraryStatistics } from "../components/LibraryStatistics.jsx";
-
 import { DurationValue } from "../components/SeriesProgress.jsx";
-
 import {
   calculateLibraryStats,
   hasWatched,
@@ -23,6 +15,11 @@ import {
   getCompletion,
   getLastWatchedAt,
 } from "../utils/libraryStats.js";
+import {
+  LoadingState,
+  ErrorState,
+  EmptyState,
+} from "../components/UIState.jsx";
 
 function timestamp(value) {
   if (!value) return 0;
@@ -284,16 +281,24 @@ export function LibraryPage({ view }) {
   }
 
   if (loading) {
-    return <p className="muted">Loading your library...</p>;
+    return (
+      <LoadingState
+        message={
+          isWatchedView
+            ? "Loading your watched history..."
+            : "Loading your Watchlist..."
+        }
+      />
+    );
   }
 
   if (error) {
     return (
-      <div className="notice">
-        <p>{error}</p>
-
-        <button onClick={refresh}>Retry</button>
-      </div>
+      <ErrorState
+        title="Unable to load your library"
+        message={error}
+        onRetry={refresh}
+      />
     );
   }
 
@@ -421,7 +426,7 @@ export function LibraryPage({ view }) {
         <LibraryStatistics stats={filteredStatistics} view={view} filtered />
       )}
 
-      <p className="muted result-count">
+      <p className="muted result-count" role="status" aria-live="polite">
         Showing {visible.length} of {library.length} titles
       </p>
 
@@ -432,29 +437,30 @@ export function LibraryPage({ view }) {
           ))}
         </div>
       ) : (
-        <div className="empty-library">
-          <h2>
-            {library.length
+        <EmptyState
+          title={
+            library.length
               ? "No matching titles"
               : isWatchedView
                 ? "Nothing watched yet"
-                : "Your Watchlist is empty"}
-          </h2>
-
-          <p className="muted">
-            {library.length
+                : "Your Watchlist is empty"
+          }
+          message={
+            library.length
               ? "Try changing your search or filters."
-              : "Discover movies and series to start building your library."}
-          </p>
-
+              : "Discover movies and series to start building your library."
+          }
+        >
           {library.length ? (
-            <button onClick={resetFilters}>Reset filters</button>
+            <button type="button" onClick={resetFilters}>
+              Reset filters
+            </button>
           ) : (
-            <Link className="back-link" to="/">
+            <Link className="state-action" to="/">
               Discover movies and series
             </Link>
           )}
-        </div>
+        </EmptyState>
       )}
     </div>
   );

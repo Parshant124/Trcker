@@ -1,10 +1,16 @@
 import React, { useEffect, useState, useRef } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams, useLocation } from "react-router-dom";
 import { api, imageUrl, formatDuration } from "../services/api.js";
 import { useLibrary } from "../context/LibraryContext.jsx";
 import { SeriesProgress, episodeCode } from "../components/SeriesProgress.jsx";
 import { EpisodeCard } from "../components/EpisodeCard.jsx";
 import { CumulativeSeasonAction } from "../components/CumulativeSeasonAction.jsx";
+import {
+  LoadingState,
+  ErrorState,
+  EmptyState,
+} from "../components/UIState.jsx";
+import { DetailBackLink } from "../components/AppNavigation.jsx";
 
 export function SeriesDetails() {
   const { externalId } = useParams();
@@ -15,6 +21,7 @@ export function SeriesDetails() {
 
 function SeriesDetailsContent({ externalId }) {
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
 
   const {
     loading: libraryLoading,
@@ -163,22 +170,34 @@ function SeriesDetailsContent({ externalId }) {
     );
 
     element?.scrollIntoView({
-      behavior: "smooth",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
       block: "center",
     });
   }, [season, selectedSeason, requestedEpisode]);
 
   function selectSeason(seasonNumber) {
-    setParams({
-      season: String(seasonNumber),
-    });
+    setParams(
+      {
+        season: String(seasonNumber),
+      },
+      {
+        state: location.state,
+      },
+    );
   }
 
   function continueWatching(episode) {
-    setParams({
-      season: String(episode.seasonNumber),
-      episode: String(episode.episodeNumber),
-    });
+    setParams(
+      {
+        season: String(episode.seasonNumber),
+        episode: String(episode.episodeNumber),
+      },
+      {
+        state: location.state,
+      },
+    );
 
     // Handle clicking Continue Watching
     // when already on the correct episode.
@@ -191,7 +210,10 @@ function SeriesDetailsContent({ externalId }) {
           `episode-${episode.seasonNumber}-${episode.episodeNumber}`,
         )
         ?.scrollIntoView({
-          behavior: "smooth",
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+            .matches
+            ? "instant"
+            : "smooth",
           block: "center",
         });
     }
@@ -267,18 +289,16 @@ function SeriesDetailsContent({ externalId }) {
   }
 
   if (seriesState.loading) {
-    return <p className="muted">Loading series details...</p>;
+    return <LoadingState message="Loading series details..." />;
   }
 
   if (seriesState.error) {
     return (
-      <div className="notice">
-        <p>{seriesState.error}</p>
-
-        <button onClick={() => setSeriesVersion((value) => value + 1)}>
-          Retry
-        </button>
-      </div>
+      <ErrorState
+        title="Unable to load series"
+        message={seriesState.error}
+        onRetry={() => setSeriesVersion((value) => value + 1)}
+      />
     );
   }
 
@@ -320,9 +340,7 @@ function SeriesDetailsContent({ externalId }) {
 
   return (
     <div className="series-details">
-      <Link className="back-link" to="/">
-        ← Home
-      </Link>
+      <DetailBackLink />
 
       {syncWarning && (
         <div className="metadata-warning" role="status">
@@ -433,6 +451,7 @@ function SeriesDetailsContent({ externalId }) {
                   setSeriesWatchlist(externalId, !saved?.inWatchlist),
                 )
               }
+              aria-pressed={Boolean(saved?.inWatchlist)}
             >
               {saved?.inWatchlist
                 ? "✓ Remove from Watchlist"
@@ -556,7 +575,7 @@ function SeriesDetailsContent({ externalId }) {
         </button>
       </div>
 
-      <section className="seasons-section">
+      <section className="seasons-section" aria-busy={seasonState.loading}>
         <div className="section-heading">
           <h2>Seasons & Episodes</h2>
 
@@ -583,17 +602,19 @@ function SeriesDetailsContent({ externalId }) {
         )}
 
         {selectedSeason != null && seasonState.loading && (
-          <p className="muted">Loading episodes...</p>
+          <LoadingState
+            message={`Loading Season ${selectedSeason}...`}
+            compact
+          />
         )}
 
         {seasonState.error && (
-          <div className="notice">
-            <p>{seasonState.error}</p>
-
-            <button onClick={() => setSeasonVersion((value) => value + 1)}>
-              Retry season
-            </button>
-          </div>
+          <ErrorState
+            title="Unable to load episodes"
+            message={seasonState.error}
+            compact
+            onRetry={() => setSeasonVersion((value) => value + 1)}
+          />
         )}
 
         {season && !seasonState.loading && (
@@ -644,6 +665,7 @@ function SeriesDetailsContent({ externalId }) {
               <CumulativeSeasonAction
                 externalId={externalId}
                 seasonNumber={selectedSeason}
+                disabled={episodeControlsDisabled}
                 onUpdated={() => setAttempt((value) => value + 1)}
               />
             </div>
@@ -667,7 +689,10 @@ function SeriesDetailsContent({ externalId }) {
               ))}
 
               {season.episodes.length === 0 && (
-                <p className="muted">No episodes available for this season.</p>
+                <EmptyState
+                  title="No episodes available"
+                  message="Episode information is not available for this season."
+                />
               )}
             </div>
           </>

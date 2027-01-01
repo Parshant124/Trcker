@@ -7,18 +7,17 @@ import {
 } from "react-router-dom";
 import { useLibrary } from "../context/LibraryContext.jsx";
 import { QuickTrackingActions } from "./QuickTrackingActions.jsx";
+import { apiResponse } from "../services/api.js";
+import { MediaGridSkeleton, ErrorState, EmptyState } from "./UIState.jsx";
 
 export async function getData(path, signal) {
-  const res = await fetch("/api/v1/discover/" + path, { signal });
-  const body = await res.json();
-  if (!res.ok) throw Error(body.error?.message || "Request failed");
-  return body;
+  return apiResponse("/discover/" + path, { signal });
 }
 
 export function MediaCard({ item, showQuickActions = false }) {
   const [broken, setBroken] = useState(false);
-
   const { findMovie, findSeries } = useLibrary();
+  const location = useLocation();
 
   const isMovie = item.mediaType === "movie";
 
@@ -115,6 +114,9 @@ export function MediaCard({ item, showQuickActions = false }) {
       <Link
         className="media-link"
         to={`/${isMovie ? "movie" : "tv"}/${item.externalId}`}
+        state={{
+          from: location.pathname + location.search,
+        }}
         aria-label={`View ${item.title} details`}
       >
         {content}
@@ -129,21 +131,24 @@ export function MediaCard({ item, showQuickActions = false }) {
   );
 }
 
-function Results({ state, retry }) {
-  if (state.loading)
+function Results({ state, retry, skeletonCount = 10 }) {
+  if (state.loading) {
+    return <MediaGridSkeleton count={skeletonCount} />;
+  }
+
+  if (state.error) {
+    return <ErrorState message={state.error} onRetry={retry} />;
+  }
+
+  if (!state.items.length) {
     return (
-      <p role="status" className="muted">
-        Loading content…
-      </p>
+      <EmptyState
+        title="No results found"
+        message="Try a different title or content type."
+      />
     );
-  if (state.error)
-    return (
-      <div role="alert" className="notice">
-        {state.error} <button onClick={retry}>Retry</button>
-      </div>
-    );
-  if (!state.items.length)
-    return <p className="muted">No movies or series found on this page.</p>;
+  }
+
   return (
     <div className="media-grid">
       {state.items.map((item) => (
@@ -156,6 +161,7 @@ function Results({ state, retry }) {
     </div>
   );
 }
+
 function useDiscovery(path) {
   const [state, setState] = useState({ loading: true, items: [] });
   const [attempt, setAttempt] = useState(0);
@@ -191,66 +197,136 @@ export function Search() {
 
   const params = new URLSearchParams(location.search);
 
-  const q = location.pathname === "/search" ? params.get("q") || "" : "";
+  const isSearchPage = location.pathname === "/search";
 
-  const selected =
-    location.pathname === "/search" ? params.get("type") || "all" : "all";
+  const q = isSearchPage ? params.get("q") || "" : "";
 
-  const [input, setInput] = useState(q);
-  const [type, setType] = useState(selected);
+  const selected = isSearchPage ? params.get("type") || "all" : "all";
 
-  useEffect(() => {
-    setInput(q);
-    setType(selected);
-  }, [location.key]);
+  const [draft, setDraft] = useState({
+    key: location.key,
+    input: q,
+    type: selected,
+  });
+
+  const current =
+    draft.key === location.key
+      ? draft
+      : {
+          key: location.key,
+          input: q,
+          type: selected,
+        };
+
+  const { input, type } = current;
 
   useEffect(() => {
     if (input.trim() === q && type === selected) {
       return;
     }
 
+    if (!input.trim() && !isSearchPage) {
+      return;
+    }
+
     const timer = setTimeout(() => {
-      if (input.trim()) {
+      const search = input.trim();
+
+      if (search) {
         navigate(
           "/search?" +
             new URLSearchParams({
-              q: input.trim(),
+              q: search,
               type,
-              page: 1,
+              page: "1",
             }),
+          {
+            replace: isSearchPage,
+          },
         );
-      } else if (location.pathname === "/search") {
-        navigate("/");
+      } else if (isSearchPage) {
+        navigate("/", {
+          replace: true,
+        });
       }
     }, 350);
 
     return () => clearTimeout(timer);
-  }, [input, type, q, selected, location.key, navigate]);
+  }, [input, type, q, selected, isSearchPage, location.key, navigate]);
+
+  function submitSearch(event) {
+    event.preventDefault();
+
+    const search = input.trim();
+
+    if (!search) return;
+
+    if (isSearchPage && search === q && type === selected) {
+      return;
+    }
+
+    navigate(
+      "/search?" +
+        new URLSearchParams({
+          q: search,
+          type,
+          page: "1",
+        }),
+      {
+        replace: isSearchPage,
+      },
+    );
+  }
 
   return (
-    <section className="search-section">
-      <div className="search-controls">
-        <input
-          aria-label="Search movies and series"
-          placeholder="Search movies and series…"
-          maxLength={200}
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-        />
+    <section className="search-section" aria-label="Global search">
+      <form className="search-controls" role="search" onSubmit={submitSearch}>
+        <div className="search-input-wrap">
+          <input
+            type="search"
+            aria-label="Search movies and series"
+            placeholder="Search movies and series…"
+            maxLength={200}
+            autoComplete="off"
+            value={input}
+            onChange={(event) =>
+              setDraft({
+                ...current,
+                input: event.target.value,
+              })
+            }
+          />
+        </div>
 
         <select
-          aria-label="Content type"
+          aria-label="Search content type"
           value={type}
-          onChange={(e) => setType(e.target.value)}
+          onChange={(event) =>
+            setDraft({
+              ...current,
+              type: event.target.value,
+            })
+          }
         >
           <option value="all">All content</option>
+
           <option value="movie">Movies</option>
+
           <option value="tv">Series</option>
         </select>
-      </div>
+
+        <button
+          type="submit"
+          className="search-submit"
+          disabled={!input.trim()}
+        >
+          Search
+        </button>
+      </form>
     </section>
   );
 }
+
 export function SearchResults() {
   const [params, setParams] = useSearchParams();
 
@@ -275,15 +351,19 @@ export function SearchResults() {
         <>
           <p className="muted">Results for “{q}”</p>
 
-          <Results state={state} retry={retry} />
+          <Results state={state} retry={retry} skeletonCount={15} />
 
           {!state.loading && !state.error && state.meta && (
-            <div className="pagination">
-              <button disabled={page <= 1} onClick={() => go(page - 1)}>
+            <nav className="pagination" aria-label="Search result pages">
+              <button
+                disabled={page <= 1}
+                onClick={() => go(page - 1)}
+                aria-label="Go to previous search results page"
+              >
                 Previous
               </button>
 
-              <span>
+              <span aria-live="polite" aria-atomic="true">
                 Page {page}
                 {state.meta.totalPages != null
                   ? ` of ${Math.max(1, state.meta.totalPages)}`
@@ -295,10 +375,11 @@ export function SearchResults() {
               <button
                 disabled={!state.meta.hasNext}
                 onClick={() => go(page + 1)}
+                aria-label="Go to next search results page"
               >
                 Next
               </button>
-            </div>
+            </nav>
           )}
         </>
       ) : (

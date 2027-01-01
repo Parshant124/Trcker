@@ -1,6 +1,6 @@
 import React, { useState, useRef } from "react";
 
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import { useLibrary } from "../context/LibraryContext.jsx";
 
@@ -22,6 +22,8 @@ export function SeriesLibraryActions({ item }) {
 
   const progress = item.progress;
   const next = progress?.nextEpisode;
+
+  const location = useLocation();
 
   async function perform(action) {
     if (lock.current) return;
@@ -83,6 +85,9 @@ export function SeriesLibraryActions({ item }) {
             `?season=${next.seasonNumber}` +
             `&episode=${next.episodeNumber}`
           }
+          state={{
+            from: location.pathname + location.search,
+          }}
         >
           Continue Watching
           <small>{episodeCode(next.seasonNumber, next.episodeNumber)}</small>
@@ -95,6 +100,7 @@ export function SeriesLibraryActions({ item }) {
         onClick={() =>
           perform(() => setSeriesWatchlist(item.externalId, !item.inWatchlist))
         }
+        aria-pressed={Boolean(item.inWatchlist)}
       >
         {item.inWatchlist ? "✓ Remove from Watchlist" : "+ Add to Watchlist"}
       </button>

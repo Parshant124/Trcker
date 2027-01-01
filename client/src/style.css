@@ -1748,3 +1748,703 @@ footer a {
   font-size: .85rem;
   line-height: 1.5;
 }
+
+
+/* ========================================
+   Milestone 6: Application layout
+   ======================================== */
+
+.app-main,
+.app-header .nav {
+  max-width: 1440px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.app-main {
+  padding: 28px 28px 40px;
+}
+
+.app-header {
+  background: #141519;
+}
+
+.app-header .nav {
+  padding: 14px 28px;
+  gap: 16px;
+}
+
+.app-header .brand {
+  font-size: 1.3rem;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.app-header nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-header nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 9px 16px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: .9rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    background .15s ease,
+    color .15s ease;
+}
+
+.app-header nav a:hover {
+  background: #23242b;
+  color: #f4f4f5;
+}
+
+.app-header nav a.active {
+  background: #302747;
+  border: 1px solid #51446d;
+  color: #ddd6fe;
+}
+
+.app-footer {
+  padding-top: 20px;
+  border-top: 1px solid #292b31;
+  line-height: 1.6;
+}
+
+
+/* ========================================
+   Keyboard navigation
+   ======================================== */
+
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 12px;
+  z-index: 1000;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: #7c3aed;
+  color: #fff;
+  font-weight: 600;
+  transform: translateY(-150%);
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+.app-main :is(
+  a,
+  button,
+  input,
+  select,
+  summary
+):focus-visible,
+
+.app-header a:focus-visible {
+  outline: 2px solid #c4b5fd;
+  outline-offset: 3px;
+}
+
+.app-main :is(button, input, select) {
+  font-family: inherit;
+}
+
+.app-main button:disabled {
+  cursor: not-allowed;
+}
+
+.detail-back-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  padding: 8px 0;
+  color: #c4b5fd;
+  font-size: .85rem;
+  text-decoration: none;
+}
+
+.detail-back-link:hover {
+  color: #ddd6fe;
+  text-decoration: underline;
+}
+
+
+/* ========================================
+   Global search
+   ======================================== */
+
+.search-section {
+  margin-bottom: 24px;
+}
+
+.search-controls {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.search-input-wrap {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.search-input-wrap input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  background: #191a20;
+}
+
+.search-controls select {
+  min-height: 44px;
+}
+
+.search-controls .search-submit {
+  min-height: 44px;
+  padding: 10px 20px;
+  background: #302747;
+  border-color: #66558a;
+  color: #ddd6fe;
+  font-weight: 600;
+}
+
+.search-submit:hover:not(:disabled) {
+  background: #433461;
+}
+
+
+/* ========================================
+   Compact system status
+   ======================================== */
+
+.system-status {
+  display: inline-block;
+  max-width: 100%;
+  padding: 8px 12px;
+  margin: 16px 0 4px;
+  background: #191a20;
+  border: 1px solid #292b31;
+  border-radius: 8px;
+  font-size: .78rem;
+  color: #a1a1aa;
+}
+
+.system-status summary {
+  cursor: pointer;
+}
+
+.connection-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin: 0 7px;
+  border-radius: 50%;
+  background: #a1a1aa;
+}
+
+.connection-online {
+  background: #22c55e;
+}
+
+.connection-error {
+  background: #ef4444;
+}
+
+.connection-pending {
+  background: #fbbf24;
+}
+
+.system-status-details {
+  padding-top: 8px;
+  line-height: 1.6;
+}
+
+
+/* ========================================
+   Media card consistency
+   ======================================== */
+
+.media-grid {
+  grid-template-columns:
+    repeat(5, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 16px;
+}
+
+.media-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.media-card > .media-link {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.media-link .media-info {
+  flex: 1;
+}
+
+.media-info {
+  min-width: 0;
+}
+
+.media-info h3 {
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+
+.media-card .poster {
+  overflow: hidden;
+}
+
+.media-card .poster img {
+  display: block;
+  transition: transform .2s ease;
+}
+
+.media-card .media-link:hover h3 {
+  color: #c4b5fd;
+}
+
+.media-card .media-link:hover img {
+  transform: scale(1.025);
+}
+
+.media-card:focus-within {
+  border-color: #66558a;
+}
+
+.media-card .media-link:focus-visible {
+  outline-offset: -3px;
+}
+
+.quick-tracking-actions {
+  margin-top: auto;
+}
+
+.quick-tracking-actions button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-height: 40px;
+}
+
+.library-item {
+  min-width: 0;
+}
+
+
+/* ========================================
+   Shared loading and error states
+   ======================================== */
+
+.app-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 220px;
+  padding: 28px 20px;
+  background: #191a20;
+  border: 1px solid #292b31;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.app-state h1,
+.app-state h2,
+.app-state p {
+  margin: 0;
+}
+
+.app-state p {
+  max-width: 520px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.app-state-error {
+  border-color: #603840;
+}
+
+.state-compact {
+  min-height: 125px;
+  padding: 18px;
+}
+
+.state-symbol {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #302747;
+  color: #c4b5fd;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.error-symbol {
+  background: #4b2028;
+  color: #fca5a5;
+}
+
+.state-code {
+  color: #a78bfa;
+  font-size: 2.5rem;
+  font-weight: 750;
+}
+
+.state-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 10px 16px;
+  border: 1px solid #66558a;
+  border-radius: 8px;
+  background: #302747;
+  color: #ddd6fe;
+  font-weight: 600;
+  font-size: .85rem;
+  text-decoration: none;
+}
+
+.state-action:hover {
+  background: #433461;
+}
+
+
+/* ========================================
+   Loading spinner
+   ======================================== */
+
+.loading-spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid #393a44;
+  border-top-color: #a78bfa;
+  border-radius: 50%;
+  animation: trcker-spin .8s linear infinite;
+}
+
+@keyframes trcker-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+
+/* ========================================
+   Skeleton loading cards
+   ======================================== */
+
+.skeleton-media-card {
+  min-width: 0;
+  overflow: hidden;
+  background: #191a20;
+  border: 1px solid #292b31;
+  border-radius: 12px;
+}
+
+.skeleton-block {
+  background: #292a33;
+  animation:
+    trcker-skeleton 1.6s ease-in-out infinite;
+}
+
+.skeleton-poster {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+}
+
+.skeleton-info {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+}
+
+.skeleton-line {
+  height: 12px;
+  width: 100%;
+  border-radius: 4px;
+}
+
+.skeleton-line-short {
+  width: 35%;
+  height: 9px;
+}
+
+.skeleton-line-medium {
+  width: 65%;
+  height: 9px;
+}
+
+.skeleton-action {
+  width: 100%;
+  height: 40px;
+  margin-top: 8px;
+  border-radius: 7px;
+}
+
+@keyframes trcker-skeleton {
+  0%, 100% {
+    opacity: .65;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+.skeleton-container .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+
+/* ========================================
+   Detail page overflow protection
+   ======================================== */
+
+.movie-details,
+.series-details,
+.detail-info,
+.movie-hero {
+  min-width: 0;
+}
+
+.detail-info h1 {
+  overflow-wrap: anywhere;
+}
+
+.movie-actions,
+.series-bulk-actions,
+.episode-metadata,
+.genre-tags {
+  flex-wrap: wrap;
+}
+
+.trailer-player {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 12px;
+}
+
+.episode-info h3,
+.episode-overview,
+.cast-card {
+  overflow-wrap: anywhere;
+}
+
+
+/* ========================================
+   Tablet and mobile layouts
+   ======================================== */
+
+@media (max-width: 900px) {
+  .app-main {
+    padding: 24px 20px 32px;
+  }
+
+  .app-header .nav {
+    padding: 12px 20px;
+  }
+
+  .media-grid {
+    grid-template-columns:
+      repeat(auto-fill, minmax(160px, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (max-width: 600px) {
+  .app-main {
+    padding: 18px 12px 28px;
+  }
+
+  .app-header .nav {
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .app-header .brand {
+    width: 100%;
+    text-align: center;
+  }
+
+  .app-header nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: 100%;
+    gap: 6px;
+  }
+
+  .app-header nav a {
+    padding: 8px 4px;
+    font-size: .8rem;
+    min-height: 44px;
+  }
+
+  .search-controls {
+    display: grid;
+    grid-template-columns:
+      minmax(0, 1fr) auto;
+  }
+
+  .search-input-wrap {
+    grid-column: 1 / -1;
+  }
+
+  .search-controls select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .search-controls .search-submit {
+    padding: 8px 15px;
+  }
+
+  .media-grid {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .media-info {
+    padding: 10px;
+  }
+
+  .media-info h3 {
+    font-size: .95rem;
+  }
+
+  .quick-tracking-actions button {
+    min-height: 44px;
+  }
+
+  .movie-hero {
+    display: grid;
+    grid-template-columns:
+      minmax(0, 1fr);
+    padding: 16px;
+    gap: 18px;
+  }
+
+  .movie-hero .detail-poster {
+    width: 100%;
+    max-width: 180px;
+    margin: 0 auto;
+  }
+
+  .movie-hero .detail-info {
+    width: 100%;
+  }
+
+  .detail-info h1 {
+    font-size:
+      clamp(1.65rem, 7vw, 2.2rem);
+  }
+
+  .movie-actions button,
+  .series-bulk-actions button,
+  .library-continue-button {
+    min-height: 44px;
+  }
+
+  .episode-checkbox input {
+    width: 22px;
+    height: 22px;
+  }
+
+  .episode-checkbox {
+    min-height: 44px;
+  }
+
+  .pagination {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .pagination button {
+    min-height: 44px;
+    padding: 8px 12px;
+  }
+
+  .pagination span {
+    font-size: .8rem;
+  }
+
+  .app-state {
+    min-height: 180px;
+    padding: 20px 14px;
+  }
+}
+
+
+/* ========================================
+   Reduced motion accessibility
+   ======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  .app-header nav a,
+  .media-card .poster img,
+  .proportional-segment {
+    transition: none;
+  }
+
+  .media-card .media-link:hover img {
+    transform: none;
+  }
+
+  .loading-spinner,
+  .skeleton-block {
+    animation: none;
+  }
+}
+
+nav.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+@media (max-width: 600px) {
+  nav.pagination {
+    gap: 8px;
+  }
+}

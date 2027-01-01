@@ -3,6 +3,8 @@ import { Link, useParams } from "react-router-dom";
 import { api, formatDuration, imageUrl } from "../services/api.js";
 import { MovieActions } from "../components/MovieActions.jsx";
 import { useLibrary } from "../context/LibraryContext.jsx";
+import { LoadingState, ErrorState } from "../components/UIState.jsx";
+import { DetailBackLink } from "../components/AppNavigation.jsx";
 
 export function MovieDetails() {
   const { externalId } = useParams();
@@ -69,19 +71,16 @@ export function MovieDetails() {
   }, [externalId, attempt, saved?._id, syncIfStale]);
 
   if (state.loading) {
-    return (
-      <p role="status" className="muted">
-        Loading movie details…
-      </p>
-    );
+    return <LoadingState message="Loading movie details..." />;
   }
 
   if (state.error) {
     return (
-      <div className="notice" role="alert">
-        {state.error}
-        <button onClick={() => setAttempt((n) => n + 1)}>Retry</button>
-      </div>
+      <ErrorState
+        title="Unable to load movie"
+        message={state.error}
+        onRetry={() => setAttempt((value) => value + 1)}
+      />
     );
   }
 
@@ -95,16 +94,14 @@ export function MovieDetails() {
 
   return (
     <div className="movie-details">
-      <Link to="/" className="back-link">
-        ← Home
-      </Link>
+      <DetailBackLink />
 
       {syncWarning && (
         <div className="metadata-warning" role="status">
           {syncWarning}
         </div>
       )}
-      
+
       <section
         className="movie-hero"
         style={{

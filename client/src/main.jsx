@@ -7,6 +7,11 @@ import { LibraryProvider } from "./context/LibraryContext.jsx";
 import { MovieDetails } from "./pages/MovieDetails.jsx";
 import { LibraryPage } from "./pages/LibraryPage.jsx";
 import { SeriesDetails } from "./pages/SeriesDetails.jsx";
+import {
+  RouteNavigation,
+  RouteErrorBoundary,
+  NotFound,
+} from "./components/AppNavigation.jsx";
 
 function Home() {
   const [health, setHealth] = useState(null);
@@ -31,11 +36,34 @@ function Home() {
       <p className="muted">
         Discover movies, track series and keep your watchlist organized.
       </p>
-      <section className="panel">
-        <h2>System status</h2>
-        <p>API: {error ? "Unavailable" : (health?.server ?? "Connecting…")}</p>
-        <p>Database: {health?.database ?? "Not checked"}</p>
-      </section>
+      <details className="system-status">
+        <summary>
+          <span
+            className={`connection-dot ${
+              error
+                ? "connection-error"
+                : health?.server && health?.database === "connected"
+                  ? "connection-online"
+                  : "connection-pending"
+            }`}
+            aria-hidden="true"
+          />
+
+          {error
+            ? "API unavailable"
+            : health?.database === "connected"
+              ? "Database connected"
+              : "System status"}
+        </summary>
+
+        <div className="system-status-details">
+          <p>
+            API: {error ? "Unavailable" : (health?.server ?? "Connecting…")}
+          </p>
+
+          <p>Database: {health?.database ?? "Not checked"}</p>
+        </div>
+      </details>
       <Discovery />
     </>
   );
@@ -55,44 +83,71 @@ function Placeholder({ title }) {
 function App() {
   return (
     <>
-      <header>
+      <RouteNavigation />
+
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
+
+      <header className="app-header">
         <div className="nav">
-          <NavLink to="/" className="brand">
+          <NavLink to="/" className="brand" aria-label="Trcker home">
             TR<span>CKER</span>
           </NavLink>
-          <nav>
-            {[
-              ["/", "Home"],
-              ["/watchlist", "Watchlist"],
-              ["/watched", "Watched"],
-            ].map(([to, label]) => (
-              <NavLink key={to} to={to} end>
-                {label}
-              </NavLink>
-            ))}
+
+          <nav aria-label="Main navigation">
+            <NavLink to="/" end>
+              Home
+            </NavLink>
+
+            <NavLink to="/watchlist" end>
+              Watchlist
+            </NavLink>
+
+            <NavLink to="/watched" end>
+              Watched
+            </NavLink>
           </nav>
         </div>
       </header>
-      <main>
+
+      <main id="main-content" tabIndex={-1} className="app-main">
         <Search />
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/search" element={<SearchResults />} />
-          <Route
-            path="/watchlist"
-            element={<LibraryPage key="watchlist" view="watchlist" />}
-          />
-          <Route
-            path="/watched"
-            element={<LibraryPage key="watched" view="watched" />}
-          />
-          <Route path="/movie/:externalId" element={<MovieDetails />} />
-          <Route path="/tv/:externalId" element={<SeriesDetails />} />
-          <Route path="*" element={<Placeholder title="Page not found" />} />
-        </Routes>
-        <footer>
+
+        <RouteErrorBoundary>
+          <Routes>
+            <Route path="/" element={<Home />} />
+
+            <Route path="/search" element={<SearchResults />} />
+
+            <Route
+              path="/watchlist"
+              element={<LibraryPage key="watchlist" view="watchlist" />}
+            />
+
+            <Route
+              path="/watched"
+              element={<LibraryPage key="watched" view="watched" />}
+            />
+
+            <Route path="/movie/:externalId" element={<MovieDetails />} />
+
+            <Route path="/tv/:externalId" element={<SeriesDetails />} />
+
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </RouteErrorBoundary>
+
+        <footer className="app-footer">
           This product uses the TMDB API but is not endorsed or certified by
-          TMDB. <a href="https://www.themoviedb.org/">TMDB</a>
+          TMDB.{" "}
+          <a
+            href="https://www.themoviedb.org/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            TMDB
+          </a>
         </footer>
       </main>
     </>
