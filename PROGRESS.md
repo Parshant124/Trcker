@@ -1,6 +1,12 @@
 # PROGRESS.md — Trcker development handover
 
-**Stage 7.1 is implemented and awaiting owner verification. Stage 7.2 has not started.** The owner approved the revised roadmap and Stage 7.1 implementation. Historical M7–M9 references below and in the original handover instructions use the previous numbering.
+**Stage 7.2 is implemented and awaiting owner verification. Stage 7.3 has not started.** Historical M7–M9 references below and in the original handover instructions use the previous numbering.
+
+### Stage 7.2 — Layout switcher
+
+The toolbar offers Detailed Grid, Wide Row (formerly Compact List) and Poster Grid. Each library view now saves its own preference with the original shared value as fallback. Existing card designs remain unchanged.
+
+Verification passed for 55 server and 36 client tests and the production build. Chrome checks with synthetic data at 1440, 1280, 390 and 360px verified selected layout, control focus, search, descending order, page 2 retention, no switch-triggered fetches and independent selections after reload. Physical touch and keyboard interaction still need manual review.
 
 See [AGENTS.md](AGENTS.md) for agent constraints and [ARCHITECTURE.md](ARCHITECTURE.md) for the agreed design, contracts and expected file tree.
 
@@ -44,7 +50,7 @@ Do not reconstruct the whole project from the old archive. Compare these notes a
 | --- | --- |
 | 1–5 — Foundation through synchronization | Approved |
 | 6 — UI refinement | Confirmed movie rendering error fixed. Final owner verification not recorded |
-| 7 — Layout customization | Stage 7.1 awaiting review |
+| 7 — Layout customization | Stage 7.2 awaiting review |
 | 8 — Advanced library management | Planned |
 | 9 — Faster media interactions | Planned |
 | 10 — Cinematic experience and watching insights | Planned |

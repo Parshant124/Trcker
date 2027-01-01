@@ -2457,13 +2457,18 @@ nav.pagination {
 
 .layout-picker {
   margin-left: auto;
+  max-width: 100%;
+  flex-wrap: wrap;
+  gap: 3px;
   padding: 3px;
   border: 1px solid #363541;
   border-radius: 11px;
   background: #17171f;
 }
 
-.layout-picker button {
+.layout-picker label {
+  position: relative;
+  cursor: pointer;
   display: grid;
   place-items: center;
   width: 44px;
@@ -2475,12 +2480,30 @@ nav.pagination {
   border-radius: 8px;
 }
 
-.layout-picker button:hover { background: #292636; }
-.layout-picker button[aria-pressed="true"] {
+.layout-picker input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.layout-picker label:hover { background: #292636; }
+.layout-picker label:has(:focus-visible) {
+  outline: 2px solid #ddd6fe;
+  outline-offset: 2px;
+}
+.layout-picker label:has(:checked) {
   color: #f0e7ff;
   border-color: #a877ff;
   background: linear-gradient(135deg, #52328b, #382361);
   box-shadow: 0 0 12px #8b5cf641;
+}
+
+@media (max-width: 600px), (pointer: coarse) {
+  .layout-picker label { height: 44px; }
 }
 
 :is(.library-list, .library-posters) .library-item {

@@ -22,44 +22,10 @@ import {
   EmptyState,
 } from "../components/UIState.jsx";
 
+import { LibraryLayoutSwitcher } from "../components/LibraryLayoutSwitcher.jsx";
+import { readLayout, saveLayout } from "../utils/libraryLayouts.js";
+
 const PAGE_SIZE = 15;
-const layoutKey = "trcker.libraryLayout";
-const layouts = [
-  ["posters", "Poster grid", "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"],
-  ["list", "Compact list", "M3 5h1m4 0h13 M3 12h1m4 0h13 M3 19h1m4 0h13"],
-  ["cards", "Detailed cards", "M3 4h7v16H3z M14 4h7v16h-7z M3 14h7m4 0h7"],
-];
-
-function initialLayout() {
-  try {
-    const saved = localStorage.getItem(layoutKey);
-    if (layouts.some(([id]) => id === saved)) return saved;
-  } catch {
-    // Storage can be disabled in private browsing.
-  }
-  return "cards";
-}
-
-function LayoutPicker({ layout, onChange }) {
-  return (
-    <div className="layout-picker" role="group" aria-label="Library layout">
-      {layouts.map(([id, label, path]) => (
-        <button
-          key={id}
-          type="button"
-          title={label}
-          aria-label={label}
-          aria-pressed={layout === id}
-          onClick={() => onChange(id)}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d={path} stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-      ))}
-    </div>
-  );
-}
 
 function timestamp(value) {
   if (!value) return 0;
@@ -161,17 +127,13 @@ function LibraryCard({ item, view, layout }) {
 export function LibraryPage({ view }) {
   const { items, loading, error, refresh } = useLibrary();
   const [page, setPage] = useState(1);
-  const [layout, setLayout] = useState(initialLayout);
+  const [layout, setLayout] = useState(() => readLayout(view));
+  const resultsRef = useRef(null);
 
   function changeLayout(next) {
     setLayout(next);
-    try {
-      localStorage.setItem(layoutKey, next);
-    } catch {
-      // The picker still works for this page without storage.
-    }
+    saveLayout(view, next);
   }
-  const resultsRef = useRef(null);
 
   const isWatchedView = view === "watched";
 
@@ -477,7 +439,7 @@ export function LibraryPage({ view }) {
           {hasActiveFilters && "matching "}{sorted.length === 1 ? "title" : "titles"}
         </p>
 
-        <LayoutPicker layout={layout} onChange={changeLayout} />
+        <LibraryLayoutSwitcher view={view} layout={layout} onChange={changeLayout} />
       </div>
 
       {visible.length > 0 ? (

@@ -10,7 +10,13 @@ The approved layout roadmap places local AI at M13. Earlier M7 references descri
 - Membership, status, last watched and durations use the exports of `shared/libraryStats.mjs`. Episode counts, percentage and next episode come from server progress. The duration bar divides watched minutes by total minutes only when the total is positive and complete. Estimated durations retain their marker. Movies have no partial playback state.
 - `MediaMetadata.jsx`, `MediaStatus.jsx` and `MediaProgress.jsx` render the existing fields and bars. The detailed grid places episode progress in the media link. Compact layouts place it alongside duration. Continue Watching navigates to the supplied episode without writing progress.
 - `client/src/hooks/useMediaActions.js` centralizes button availability, confirmation, pending state, error handling and a per-mounted-control lock. It delegates writes to Library Context. Series marking uses the context's existing sync-before-progress flow. Discovery refreshes after writes and failures. Library series actions refresh on failure. No new API or database fields are required.
-- Library loading, retry, layout selection, filtering, statistics and pagination remain page responsibilities. The existing three layouts share one local preference until Stage 7.2 is separately approved.
+- Library loading, retry, layout selection, filtering, statistics and pagination remain page responsibilities.
+
+## Stage 7.2 — Library layout switcher
+
+`client/src/utils/libraryLayouts.js` registers available layouts and supported views. Detailed Grid (`cards`), Wide Row (`list`, previously Compact List) and Poster Grid (`posters`) preserve their existing CSS identifiers. `LibraryLayoutSwitcher.jsx` renders a labeled native radio group. Tab enters the group and arrow keys change the selection.
+
+Each keyed LibraryPage reads `trcker.libraryLayout.watchlist` or `trcker.libraryLayout.watched` on mount. A missing key inherits the original `trcker.libraryLayout` value. Invalid or unavailable preferences default to Detailed Grid. Only explicit changes write the section key. If storage is blocked, selection still works within the mounted page. No layout change issues an API request.
 
 ## 1. Evidence and status conventions
 
