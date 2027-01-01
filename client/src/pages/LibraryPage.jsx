@@ -23,11 +23,11 @@ import {
 } from "../components/UIState.jsx";
 
 import { LibraryLayoutSwitcher } from "../components/LibraryLayoutSwitcher.jsx";
-import { readLayout, saveLayout } from "../utils/libraryLayouts.js";
+import {
+  pageSizes, readLayout, readPageSize, saveLayout, savePageSize,
+} from "../utils/libraryLayouts.js";
 import { LibraryDisplaySettings } from "../components/LibraryDisplaySettings.jsx";
 import { displayDefaults, displayStyle, readDisplay, saveDisplay } from "../utils/libraryDisplay.js";
-
-const PAGE_SIZE = 15;
 
 function timestamp(value) {
   if (!value) return 0;
@@ -138,6 +138,7 @@ function LibraryCard({ item, view, layout, settings }) {
 export function LibraryPage({ view }) {
   const { items, loading, error, refresh } = useLibrary();
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(() => readPageSize(view));
   const [layout, setLayout] = useState(() => readLayout(view));
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [preferences, setPreferences] = useState(() => ({
@@ -284,10 +285,17 @@ export function LibraryPage({ view }) {
     });
   }, [filtered, sort, isWatchedView]);
 
-  const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
   const currentPage = Math.min(page, totalPages);
-  const start = (currentPage - 1) * PAGE_SIZE;
-  const visible = sorted.slice(start, start + PAGE_SIZE);
+  const start = (currentPage - 1) * pageSize;
+  const visible = sorted.slice(start, start + pageSize);
+
+  function changePageSize(event) {
+    const size = Number(event.target.value);
+    setPageSize(size);
+    setPage(1);
+    savePageSize(view, size);
+  }
 
   function goToPage(next) {
     setPage(next);
@@ -464,6 +472,12 @@ export function LibraryPage({ view }) {
         </p>
 
         <div className="library-display-tools">
+          <label className="library-page-size">
+            Titles per page
+            <select value={pageSize} onChange={changePageSize}>
+              {pageSizes.map((size) => <option key={size}>{size}</option>)}
+            </select>
+          </label>
           <button
             type="button"
             aria-expanded={settingsOpen}

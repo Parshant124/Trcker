@@ -32,14 +32,14 @@ test("shared media actions", async (t) => {
     };
     const media = mediaPresentation(item, item._id ? item : null);
     const actions = createMediaActions(media, library, {
-      confirm: () => true, lock: { current: false },
+      confirm: () => true, confirmMark: (_, approve) => approve(), lock: { current: false },
       setState: ({ busy, error }) => states.push([busy, error]), ...options,
     });
     return { actions, calls, states };
   }
 
   await t.test("cancelled confirmations and unavailable actions never write", async () => {
-    const cancel = { confirm: () => false };
+    const cancel = { confirm: () => false, confirmMark: () => {} };
     const tv = setup(series, {}, cancel);
     await tv.actions.markAllWatched();
     await tv.actions.resetProgress();
@@ -57,6 +57,26 @@ test("shared media actions", async (t) => {
       const blocked = setup(movie, overrides);
       await blocked.actions.toggleWatchlist();
       assert.deepEqual(blocked.calls, []);
+    }
+  });
+
+  await t.test("series and discovery marking wait for overlay approval", async () => {
+    for (const discovery of [true, false]) {
+      let approve;
+      const { actions, calls } = setup(series, {}, {
+        discovery,
+        confirm: () => assert.fail("Unexpected browser confirmation"),
+        confirmMark(details, callback) {
+          assert.equal(details.series.title, series.title);
+          assert.equal(details.progress, series.progress);
+          approve = callback;
+        },
+      });
+      if (discovery) actions.toggleWatched();
+      else actions.markAllWatched();
+      assert.deepEqual(calls, []);
+      await approve();
+      assert.deepEqual(calls[0], ["series", 5, true]);
     }
   });
 

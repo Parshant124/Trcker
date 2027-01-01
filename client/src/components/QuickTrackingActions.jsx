@@ -4,7 +4,7 @@ import { useMediaActions } from "../hooks/useMediaActions.js";
 export function QuickTrackingActions({ media }) {
   const { inWatchlist, fullyWatched: isFullyWatched, partiallyWatched: isPartiallyWatched } = media;
   const isSeries = !media.isMovie;
-  const { busy, error, disabled, canToggle, toggleWatchlist, toggleWatched } =
+  const { busy, error, disabled, canToggle, toggleWatchlist, toggleWatched, modal } =
     useMediaActions(media, { discovery: true });
 
   const watchedLabel = isFullyWatched
@@ -15,6 +15,7 @@ export function QuickTrackingActions({ media }) {
 
   return (
     <div className="quick-tracking-actions">
+      {modal}
       <button
         type="button"
         className={`quick-watchlist ${inWatchlist ? "is-active" : ""}`}

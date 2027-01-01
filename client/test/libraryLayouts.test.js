@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { layoutsFor, readLayout, saveLayout } from "../src/utils/libraryLayouts.js";
+import {
+  layoutsFor, readLayout, saveLayout, pageSizes, readPageSize, savePageSize,
+} from "../src/utils/libraryLayouts.js";
 
 function memoryStorage() {
   const data = new Map();
@@ -9,6 +11,26 @@ function memoryStorage() {
     setItem: (key, value) => data.set(key, value),
   };
 }
+
+test("page sizes persist by section independently of layout", () => {
+  const store = memoryStorage();
+  assert.deepEqual(pageSizes, [10, 15, 20, 25, 30, 35, 40, 45, 50]);
+  assert.equal(readPageSize("watchlist", store), 15);
+  savePageSize("watchlist", 50, store);
+  savePageSize("watched", 10, store);
+  saveLayout("watchlist", "list", store);
+  assert.equal(readPageSize("watchlist", store), 50);
+  assert.equal(readPageSize("watched", store), 10);
+});
+
+test("invalid or blocked page size preferences use the default safely", () => {
+  const store = memoryStorage();
+  store.setItem("trcker.pageSize.watched", "51");
+  assert.equal(readPageSize("watched", store), 15);
+  const fail = () => { throw new Error("blocked"); };
+  assert.equal(readPageSize("watched", { getItem: fail }), 15);
+  savePageSize("watched", 20, { setItem: fail });
+});
 
 test("both sections offer only the three implemented layouts", () => {
   for (const view of ["watchlist", "watched"]) {

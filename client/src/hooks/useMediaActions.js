@@ -1,9 +1,10 @@
 import { useRef, useState } from "react";
 import { useLibrary } from "../context/LibraryContext.jsx";
+import { useMarkConfirmation } from "../components/ConfirmationModal.jsx";
 
 // Keep confirmation and availability checks next to the operations they guard.
 export function createMediaActions(media, library, {
-  discovery = false, onSync, lock, setState, confirm = (text) => window.confirm(text),
+  discovery = false, onSync, lock, setState, confirmMark, confirm = (text) => window.confirm(text),
 }) {
   const { item, saved, isMovie, inWatchlist, fullyWatched, progress } = media;
   const id = Number(item.externalId);
@@ -31,16 +32,16 @@ export function createMediaActions(media, library, {
   }
 
   function setSeriesProgress(value) {
-    const markMessage = discovery
-      ? "Mark all released regular episodes of this series as watched?"
-      : `Mark all released episodes of "${item.title}" as watched?`;
+    if (disabled || lock.current) return;
+    if (value) {
+      return confirmMark({ series: item, progress }, () =>
+        perform(() => library.setSeriesWatched(id, true)),
+      );
+    }
     const resetMessage = discovery
       ? "Reset all watched episode progress for this series?"
       : `Reset all watched progress for "${item.title}"?`;
-    return perform(
-      () => library.setSeriesWatched(id, value),
-      value ? markMessage : resetMessage,
-    );
+    return perform(() => library.setSeriesWatched(id, false), resetMessage);
   }
 
   return {
@@ -87,10 +88,12 @@ export function createMediaActions(media, library, {
 
 export function useMediaActions(media, options) {
   const library = useLibrary();
+  const { ask, modal } = useMarkConfirmation();
   const lock = useRef(false);
   const [state, setState] = useState({ busy: false, error: null });
-  const actions = createMediaActions(media, library, { ...options, lock, setState });
+  const actions = createMediaActions(media, library, { ...options, lock, setState, confirmMark: ask });
   return {
+    modal,
     ...actions,
     ...state,
     disabled: state.busy || actions.disabled,

@@ -1,6 +1,28 @@
 const legacyKey = "trcker.libraryLayout";
 const bothViews = ["watchlist", "watched"];
 
+export const pageSizes = [10, 15, 25, 40, 50];
+
+export function readPageSize(view, storage) {
+  try {
+    const store = storage ?? window.localStorage;
+    const size = Number(store.getItem(`trcker.pageSize.${view}`));
+    if (pageSizes.includes(size)) return size;
+  } catch {
+    // Storage may be blocked.
+  }
+  return 15;
+}
+
+export function savePageSize(view, size, storage) {
+  if (!pageSizes.includes(size)) return;
+  try {
+    (storage ?? window.localStorage).setItem(`trcker.pageSize.${view}`, String(size));
+  } catch {
+    // The current page still uses the selected size.
+  }
+}
+
 // Register only implemented layouts. Keep the original IDs for saved preferences and CSS.
 const layouts = [
   {

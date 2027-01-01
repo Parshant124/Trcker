@@ -5,6 +5,7 @@ import { useLibrary } from "../context/LibraryContext.jsx";
 import { SeriesProgress, episodeCode } from "../components/SeriesProgress.jsx";
 import { EpisodeCard } from "../components/EpisodeCard.jsx";
 import { CumulativeSeasonAction } from "../components/CumulativeSeasonAction.jsx";
+import { useMarkConfirmation } from "../components/ConfirmationModal.jsx";
 import {
   LoadingState,
   ErrorState,
@@ -20,6 +21,7 @@ export function SeriesDetails() {
 }
 
 function SeriesDetailsContent({ externalId }) {
+  const { ask, modal } = useMarkConfirmation();
   const [params, setParams] = useSearchParams();
   const location = useLocation();
 
@@ -255,23 +257,29 @@ function SeriesDetailsContent({ externalId }) {
   }
 
   function handleSeasonProgress(value) {
-    const message = value
-      ? `Mark all released episodes in Season ${selectedSeason} as watched?`
-      : `Reset all watched progress in Season ${selectedSeason}?`;
-
-    if (!window.confirm(message)) return;
-
-    perform(() => setSeasonWatched(externalId, selectedSeason, value), value);
+    const update = () => perform(() => setSeasonWatched(externalId, selectedSeason, value), value);
+    if (value) {
+      ask({
+        series,
+        season: selectedSeason,
+        progress: {
+          watchedEpisodes: watchedSeasonEpisodes.length,
+          totalEpisodes: releasedEpisodes.length,
+          percentage: seasonPercentage,
+        },
+      }, update);
+    } else if (window.confirm(`Reset all watched progress in Season ${selectedSeason}?`)) {
+      update();
+    }
   }
 
   function handleSeriesProgress(value) {
-    const message = value
-      ? "Mark every released episode in this series as watched?"
-      : "Reset all watched progress for this series?";
-
-    if (!window.confirm(message)) return;
-
-    perform(() => setSeriesWatched(externalId, value), value);
+    const update = () => perform(() => setSeriesWatched(externalId, value), value);
+    if (value) {
+      ask({ series, progress }, update);
+    } else if (window.confirm("Reset all watched progress for this series?")) {
+      update();
+    }
   }
 
   function handleDelete() {
@@ -340,6 +348,7 @@ function SeriesDetailsContent({ externalId }) {
 
   return (
     <div className="series-details">
+      {modal}
       <DetailBackLink />
 
       {syncWarning && (
@@ -663,6 +672,7 @@ function SeriesDetailsContent({ externalId }) {
               </button>
 
               <CumulativeSeasonAction
+                series={series}
                 externalId={externalId}
                 seasonNumber={selectedSeason}
                 disabled={episodeControlsDisabled}

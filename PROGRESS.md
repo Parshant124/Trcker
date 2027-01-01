@@ -2,6 +2,14 @@
 
 **Milestone 7 implementation is complete and awaiting owner verification.** Stage 7.2 was approved with the Detailed Grid and Poster Grid icons exchanged. The owner authorized finishing 7.3–7.5 together. Historical M7–M9 references below use the previous numbering.
 
+### Stage 7.7 — Episode marking confirmation
+
+Series, single-season and cumulative marking use a shared modal dialog. Only explicit approval starts tracking. Reset and deletion confirmations are unchanged. Isolated Chrome checks covered all seven entry points, dismissal, focus restoration and duplicate approval. The build and all 55 server tests passed. Of 43 client tests, 42 passed including the new confirmation test. The separate page-size assertion expects nine choices while the current configuration offers 10, 15, 25, 40 and 50. Live library verification remains pending.
+
+### Stage 7.6 — Pagination preferences
+
+Watchlist and Watched each remember 10–50 titles per page in increments of five, defaulting to 15. Changing size resets only the page number. Search results remain at 15. Chrome checks with 57 mock titles verified all sizes, independent reload preferences, sorting, search and layout switching at desktop and mobile widths. All 55 server and 42 client tests and the production build passed.
+
 ### Stages 7.3–7.5
 
 Wide Row retains portrait thumbnails and shows media type and tracking status. Poster Grid reveals scrollable controls without expanding the card. Both expose More actions for movies and series. Display preferences are saved independently for each layout in Watchlist and Watched. Reset affects only the active section and layout.

@@ -9,11 +9,12 @@ export function SeriesLibraryActions({ media }) {
   const location = useLocation();
   const {
     busy, disabled, error, canMarkAll, canReset, toggleWatchlist,
-    markAllWatched, resetProgress, sync, remove,
+    markAllWatched, resetProgress, sync, remove, modal,
   } = useMediaActions(media);
 
   return (
     <div className="movie-actions compact-actions series-card-actions">
+      {modal}
       {next && (
         <Link
           className="library-continue-button"

@@ -3,14 +3,17 @@ import React, { useState } from "react";
 import { api } from "../services/api.js";
 
 import { useLibrary } from "../context/LibraryContext.jsx";
+import { useMarkConfirmation } from "./ConfirmationModal.jsx";
 
 export function CumulativeSeasonAction({
+  series,
   externalId,
   seasonNumber,
   onUpdated,
   disabled = false,
 }) {
   const { items, refresh, loading, error: libraryError } = useLibrary();
+  const { ask, modal } = useMarkConfirmation();
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -27,14 +30,6 @@ export function CumulativeSeasonAction({
 
   async function markPreviousSeasons() {
     if (busy || disabled || loading || libraryError) return;
-
-    const confirmed = window.confirm(
-      `Mark all released episodes from seasons ` +
-        `1 through ${selectedSeason} as watched?\n\n` +
-        `Later seasons will remain unchanged.`,
-    );
-
-    if (!confirmed) return;
 
     setBusy(true);
     setError(null);
@@ -78,11 +73,12 @@ export function CumulativeSeasonAction({
 
   return (
     <div className="cumulative-season-action">
+      {modal}
       <button
         type="button"
         className="cumulative-season-button"
         disabled={busy || disabled || loading || Boolean(libraryError)}
-        onClick={markPreviousSeasons}
+        onClick={() => ask({ series, through: selectedSeason, progress: saved?.progress }, markPreviousSeasons)}
       >
         {busy
           ? "Updating seasons..."
