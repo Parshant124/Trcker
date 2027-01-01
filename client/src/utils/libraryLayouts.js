@@ -55,6 +55,12 @@ const layouts = [
     views: bothViews,
     path: "M3 4h18v16H3z M3 9h18 M3 14h18 M10 9v11",
   },
+  {
+    id: "kanban",
+    label: "Kanban Board",
+    views: bothViews,
+    path: "M3 4h4v11H3z M10 4h4v16h-4z M17 4h4v7h-4z",
+  },
 ];
 
 export function layoutsFor(view) {

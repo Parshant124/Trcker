@@ -32,10 +32,10 @@ test("invalid or blocked page size preferences use the default safely", () => {
   savePageSize("watched", 20, { setItem: fail });
 });
 
-test("both sections offer the five implemented layouts", () => {
+test("both sections offer the six implemented layouts", () => {
   for (const view of ["watchlist", "watched"]) {
     assert.deepEqual(layoutsFor(view).map(({ label }) => label), [
-      "Detailed Grid", "Wide Row", "Poster Grid", "Compact List", "Advanced Table",
+      "Detailed Grid", "Wide Row", "Poster Grid", "Compact List", "Advanced Table", "Kanban Board",
     ]);
     assert.equal(readLayout(view, memoryStorage()), "cards");
   }
@@ -55,7 +55,7 @@ test("legacy preference initializes each section until it has its own choice", (
 
 test("unavailable layouts are ignored and invalid selections fall back safely", () => {
   const store = memoryStorage();
-  store.setItem("trcker.libraryLayout", "kanban");
+  store.setItem("trcker.libraryLayout", "timeline");
   assert.equal(readLayout("watched", store), "cards");
   saveLayout("watched", "list", store);
   saveLayout("watched", "timeline", store);

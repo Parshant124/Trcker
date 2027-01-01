@@ -1,6 +1,14 @@
 # PROGRESS.md — Trcker development handover
 
-**Stages 8.1–8.3 are implemented and awaiting owner verification.** The owner approved these three stages together. Stage 8.4 has not started. Historical M7–M9 references below use the previous numbering.
+**Stages 8.1–8.3 were accepted by the owner. Stages 8.4–8.6 are implemented and ready for owner review.** Historical M7–M9 references below use the previous numbering.
+
+### Stages 8.4–8.6 — Grouping, selection and Kanban
+
+Selection follow-up implemented. The selection survives filter changes, details visits, library refresh and exiting selection mode. The toolbar shows overlapping posters, a count and hidden selections. Mock Chrome checks on both library pages covered all six layouts, selection resume, returning from details, clearing, changing main tabs and browser reload. The production build and 55 server and 54 client tests passed.
+
+Watchlist and Watched support six grouping criteria, collapsible summaries, cross-page selection and confirmed bulk updates. Genre entries can repeat, while statistics and actions count distinct titles. The Kanban board displays derived statuses and retains existing quick actions. Status dragging is disabled. Collection actions remain deferred until collections exist.
+
+Verification covered 55 server tests, 54 client tests, the production build and 72 Chrome layout checks with synthetic titles. Mock interactions covered group collapse, duplicate genre entries, selection across pages and layouts, cancelling a series reset and a partially failed movie update. Live library writes and physical touch remain untested. Pause before Milestone 9 for owner review.
 
 ### Stages 8.1–8.3 — Compact List, Advanced Table and filters
 
@@ -71,7 +79,7 @@ Do not reconstruct the whole project from the old archive. Compare these notes a
 | 1–5 — Foundation through synchronization | Approved |
 | 6 — UI refinement | Confirmed movie rendering error fixed. Final owner verification not recorded |
 | 7 — Layout customization | Implemented, awaiting owner review |
-| 8 — Advanced library management | 8.1–8.3 implemented, awaiting review |
+| 8 — Advanced library management | 8.1–8.3 accepted, 8.4–8.6 implemented and awaiting review |
 | 9 — Faster media interactions | Planned |
 | 10 — Cinematic experience and watching insights | Planned |
 | 11 — Collections and personalization | Planned, schema changes require separate approval |

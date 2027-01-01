@@ -32,6 +32,16 @@ LibraryPage selects view membership, computes overall statistics, applies `libra
 
 Ranges are inclusive. Last watched uses the browser's local calendar day. Episode completion requires a series with released episodes. Remaining minutes accept estimates but exclude incomplete pending durations when filtering. The table uses shared duration indicators. No new API, tracking or persistence contracts were introduced on the server.
 
+## Stages 8.4–8.6 — Grouping, selection and Kanban
+
+After sorting, `libraryGrouping.js` groups titles before pagination. Each section remembers its grouping under `trcker.group.<view>`. Added dates use local months and watched periods use local days with a Monday week start. Group summaries cover the full group, including continuations. Genre pagination counts entries and reports unique titles separately. Overall and filtered statistics always use the original distinct titles.
+
+Selection lives in memory above the routes, keyed by library ID in selection order. Reloading or switching between Home, Watchlist and Watched resets the draft. Search, details, filters, sorting, pagination, layout changes and library refresh preserve it. Done pauses selection and Clear selection discards it. The toolbar shows up to three recent posters, the current selection count and how many are hidden by filters.
+
+Bulk actions include eligible selections across filters and pages. The confirmation dialog lists targets for one operation. `runBulk` calls existing LibraryContext operations sequentially, so series completion still syncs metadata first. Each title succeeds or fails independently. After failures the client refreshes. Selected titles still in the section remain selected, and eligibility is recalculated from current library state.
+
+Kanban temporarily replaces grouping with status columns. Pending combines Not Started and Not Released. Column counts cover all matching titles and cards use the current page. The board has no drag mutations. The server and shared statistics remain authoritative.
+
 ## 1. Evidence and status conventions
 
 This is a reconstruction of the agreed architecture, not a fresh design or a source audit of the latest checkout. Sources: original user specification (`Pasted text.txt`, 2026-12-29), historical archives `watchlist-v0.1.zip`, `trcker-v0.1.1.zip`, `trcker-v0.2.zip`, `trcker-v0.2.1.zip` (latest available complete source), associated README and milestone discussions through the Milestone 6 bug report. The v0.2.1 archive was inspected for package manifests, routes, components, TMDB service, Vite config and tests. Later work was provided as incremental chat patches and applied/verified by the owner where approved. The latest working tree, exact Git history, lockfile, installed packages, `.env` and Atlas contents are not available here.

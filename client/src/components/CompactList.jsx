@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { SelectionBox } from "./BulkActionToolbar.jsx";
 import { Link, useLocation } from "react-router-dom";
 import { mediaPresentation } from "../utils/mediaPresentation.js";
 import { MovieActions } from "./MovieActions.jsx";
@@ -31,7 +32,7 @@ export function RowActions({ media }) {
   );
 }
 
-export function CompactList({ items, settings }) {
+export function CompactList({ items, settings, selection }) {
   return (
     <ul className="compact-library" data-spacing={settings.spacing}>
       {items.map(item => {
@@ -41,6 +42,7 @@ export function CompactList({ items, settings }) {
         if (settings.rating && item.rating != null) facts.push("★ " + item.rating.toFixed(1));
         return (
           <li key={item._id}>
+            <SelectionBox item={item} selection={selection} />
             <RowLink media={media}>
               <RowPoster media={media} />
               <span><strong>{item.title}</strong><small>{facts.join(" · ")}</small></span>
@@ -57,7 +59,7 @@ export function CompactList({ items, settings }) {
                 {media.lastWatchedAt ? new Date(media.lastWatchedAt).toLocaleDateString() : "—"}
               </small>
             )}
-            <RowActions media={media} />
+            {!selection.enabled && <RowActions media={media} />}
           </li>
         );
       })}

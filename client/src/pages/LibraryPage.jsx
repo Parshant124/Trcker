@@ -28,7 +28,13 @@ import { displayDefaults, displayStyle, readDisplay, saveDisplay } from "../util
 
 import { tableDefaults } from "../utils/libraryColumns.js";
 
-function LibraryCard({ item, view, layout, settings }) {
+import { groupLibrary, groupingOptions, pageGroups, readGrouping, saveGrouping } from "../utils/libraryGrouping.js";
+import { LibraryGroup } from "../components/LibraryGroup.jsx";
+import { KanbanBoard } from "../components/KanbanBoard.jsx";
+import { useBulkSelection } from "../hooks/useBulkSelection.js";
+import { BulkActionToolbar, SelectionBox } from "../components/BulkActionToolbar.jsx";
+
+function LibraryCard({ item, view, layout, settings, selection }) {
   const media = mediaPresentation(item, item);
   const { isMovie, progress, lastWatchedAt } = media;
   const isWatchedView = view === "watched";
@@ -40,6 +46,7 @@ function LibraryCard({ item, view, layout, settings }) {
 
   return (
     <div className="library-item" ref={card}>
+      <SelectionBox item={item} selection={selection} />
       {layout === "posters" && (
         <button
           className="poster-reveal"
@@ -71,7 +78,7 @@ function LibraryCard({ item, view, layout, settings }) {
             )}
           </div>
         )}
-        {isMovie ? (
+        {selection.enabled ? null : isMovie ? (
           <MovieActions media={media} compact showMore={compact} />
         ) : (
           <SeriesLibraryActions media={media} />
@@ -81,7 +88,7 @@ function LibraryCard({ item, view, layout, settings }) {
   );
 }
 
-export function LibraryPage({ view }) {
+export function LibraryPage({ view, draft }) {
   const { items, loading, error, refresh } = useLibrary();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(() => readPageSize(view));
@@ -92,11 +99,30 @@ export function LibraryPage({ view }) {
   }));
   const settings = preferences[layout];
   const resultsRef = useRef(null);
+  const [grouping, setGrouping] = useState(() => readGrouping(view));
+  const [collapsed, setCollapsed] = useState(new Set());
+  const board = layout === "kanban";
+  const mode = board ? "none" : grouping;
+
+  function changeGrouping(next) {
+    setGrouping(next);
+    saveGrouping(view, next);
+    setCollapsed(new Set());
+    setPage(1);
+  }
+
+  function toggleGroup(key) {
+    const next = new Set(collapsed);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    setCollapsed(next);
+  }
 
   function changeLayout(next) {
     if (!preferences[next]) {
       setPreferences({ ...preferences, [next]: readDisplay(view, next) });
     }
+    if (grouping !== "none" && board !== (next === "kanban")) setPage(1);
     setLayout(next);
     saveLayout(view, next);
   }
@@ -147,10 +173,30 @@ export function LibraryPage({ view }) {
   const filteredStatistics = useMemo(() => calculateLibraryStats(filtered), [filtered]);
   const sorted = useMemo(() => sortLibrary(filtered, sort), [filtered, sort]);
 
-  const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize));
+  const selection = useBulkSelection(library, draft);
+  const groups = useMemo(() => groupLibrary(sorted, mode), [sorted, mode]);
+  const count = groups.reduce((sum, group) => sum + group.items.length, 0);
+  const totalPages = Math.max(1, Math.ceil(count / pageSize));
   const currentPage = Math.min(page, totalPages);
   const start = (currentPage - 1) * pageSize;
-  const visible = sorted.slice(start, start + pageSize);
+  const sections = pageGroups(groups, start, pageSize);
+  const visible = sections.flatMap(group => group.visible);
+
+  function renderItems(entries) {
+    const props = { items: entries, settings, selection };
+    if (board) return <KanbanBoard {...props} all={sorted} />;
+    if (layout === "compact") return <CompactList {...props} />;
+    if (layout === "table") return <LibraryTable {...props} sort={sort} onSort={changeSort} />;
+    return (
+      <div className={`media-grid library-${layout}`} style={displayStyle(settings)}
+        data-size={settings.size} data-spacing={settings.spacing} data-density={settings.density}>
+        {entries.map(item => (
+          <LibraryCard key={item._id} item={item} view={view} layout={layout}
+            settings={settings} selection={selection} />
+        ))}
+      </div>
+    );
+  }
 
   function changePageSize(event) {
     const size = Number(event.target.value);
@@ -222,6 +268,32 @@ export function LibraryPage({ view }) {
         <LibraryStatistics stats={filteredStatistics} view={view} filtered />
       )}
 
+      <div className="group-tools">
+        {board ? (
+          <small className="muted">Columns show totals across all matching pages.</small>
+        ) : (
+          <label>Group by
+            <select value={grouping} onChange={event => changeGrouping(event.target.value)}>
+              {Object.entries(groupingOptions).map(([key, label]) => (
+                <option key={key} value={key}>{label}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        {mode !== "none" && (
+          <>
+            <button onClick={() => setCollapsed(new Set())}>Expand all</button>
+            <button onClick={() => setCollapsed(new Set(groups.map(group => group.key)))}>Collapse all</button>
+          </>
+        )}
+        <button aria-pressed={selection.enabled} onClick={selection.toggleMode}
+          disabled={!selection.enabled && !sorted.length && !selection.selected.length}>
+          {selection.enabled ? "Exit selection" : selection.selected.length
+            ? `Resume selection (${selection.selected.length})` : "Select"}
+        </button>
+      </div>
+      {selection.enabled && <BulkActionToolbar selection={selection} page={visible} items={sorted} />}
+
       <div className="library-results-toolbar">
         <p
           className="muted result-count"
@@ -231,7 +303,9 @@ export function LibraryPage({ view }) {
           tabIndex={-1}
         >
           {visible.length > 0
-            ? `Showing ${start + 1}–${start + visible.length} of ${sorted.length}`
+            ? mode === "genre"
+              ? `Entries ${start + 1}–${start + visible.length} of ${count} · ${sorted.length} unique`
+              : `Showing ${start + 1}–${start + visible.length} of ${sorted.length}`
             : "0"}{" "}
           {hasActiveFilters && "matching "}{sorted.length === 1 ? "title" : "titles"}
         </p>
@@ -263,22 +337,13 @@ export function LibraryPage({ view }) {
         <LibraryDisplaySettings layout={layout} settings={settings} onChange={changeDisplay} />
       )}
 
-      {visible.length > 0 && layout === "compact" ? (
-        <CompactList items={visible} settings={settings} />
-      ) : visible.length > 0 && layout === "table" ? (
-        <LibraryTable items={visible} settings={settings} sort={sort} onSort={changeSort} />
-      ) : visible.length > 0 ? (
-        <div
-          className={`media-grid library-${layout}`}
-          style={displayStyle(settings)}
-          data-size={settings.size}
-          data-spacing={settings.spacing}
-          data-density={settings.density}
-        >
-          {visible.map((item) => (
-            <LibraryCard key={item._id} item={item} view={view} layout={layout} settings={settings} />
-          ))}
-        </div>
+      {visible.length > 0 ? (
+        mode === "none" ? renderItems(visible) : sections.map(group => (
+          <LibraryGroup key={group.key} group={group} view={view} collapsed={collapsed.has(group.key)}
+            onToggle={() => toggleGroup(group.key)}>
+            {renderItems(group.visible)}
+          </LibraryGroup>
+        ))
       ) : (
         <EmptyState
           title={

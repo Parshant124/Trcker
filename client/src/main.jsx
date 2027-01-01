@@ -4,6 +4,7 @@ import { BrowserRouter, NavLink, Route, Routes } from "react-router-dom";
 import "./style.css";
 import { Discovery, Search, SearchResults } from "./components/Discovery.jsx";
 import { LibraryProvider } from "./context/LibraryContext.jsx";
+import { useSelectionDraft } from "./hooks/useBulkSelection.js";
 import { MovieDetails } from "./pages/MovieDetails.jsx";
 import { LibraryPage } from "./pages/LibraryPage.jsx";
 import { SeriesDetails } from "./pages/SeriesDetails.jsx";
@@ -81,6 +82,7 @@ function Placeholder({ title }) {
   );
 }
 function App() {
+  const draft = useSelectionDraft();
   return (
     <>
       <RouteNavigation />
@@ -122,12 +124,12 @@ function App() {
 
             <Route
               path="/watchlist"
-              element={<LibraryPage key="watchlist" view="watchlist" />}
+              element={<LibraryPage key="watchlist" view="watchlist" draft={draft} />}
             />
 
             <Route
               path="/watched"
-              element={<LibraryPage key="watched" view="watched" />}
+              element={<LibraryPage key="watched" view="watched" draft={draft} />}
             />
 
             <Route path="/movie/:externalId" element={<MovieDetails />} />

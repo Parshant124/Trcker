@@ -1,4 +1,5 @@
 import React from "react";
+import { SelectionBox } from "./BulkActionToolbar.jsx";
 import { columns, visibleColumns } from "../utils/libraryColumns.js";
 import { mediaPresentation } from "../utils/mediaPresentation.js";
 import { getCompletion } from "../utils/libraryStats.js";
@@ -33,13 +34,14 @@ function cell(key, media) {
   }
 }
 
-export function LibraryTable({ items, settings, sort, onSort }) {
-  const keys = visibleColumns(settings);
+export function LibraryTable({ items, settings, sort, onSort, selection }) {
+  const keys = visibleColumns(settings).filter(key => key !== "actions" || !selection.enabled);
   return (
     <div className="library-table-wrap" role="region" aria-label="Scrollable library table" tabIndex={0}>
       <table className="library-table" aria-label="Library titles">
         <thead>
           <tr>
+            {selection.enabled && <th scope="col">Select</th>}
             {keys.map(key => {
               const direction = sort === key ? "ascending" : sort === "-" + key ? "descending" : undefined;
               return (
@@ -59,6 +61,7 @@ export function LibraryTable({ items, settings, sort, onSort }) {
             const media = mediaPresentation(item, item);
             return (
               <tr key={item._id}>
+                {selection.enabled && <td><SelectionBox item={item} selection={selection} /></td>}
                 {keys.map(key => <td key={key} className={"cell-" + key}>{cell(key, media)}</td>)}
               </tr>
             );
