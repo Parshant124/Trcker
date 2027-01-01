@@ -4,6 +4,10 @@
 
 See [AGENTS.md](AGENTS.md) for agent constraints and [ARCHITECTURE.md](ARCHITECTURE.md) for the agreed design, contracts and expected file tree.
 
+### M6 library layout update
+
+Watchlist and Watched now display 15 titles per page in the five-column desktop grid. Search, filter and sort changes return to page 1. Statistics still use the full view or all filtered matches. The production build and 73 tests passed. Chrome checks with 31 synthetic titles verified both views, including paging, sorting, genre filtering, reset and search. Card orientation controls remain a separate follow-up.
+
 ## 1. Evidence / verification boundary
 
 The owner has the configured, later-stage project on a local machine. The latest complete source archive available for this handover is `trcker-v0.2.1.zip`; all subsequent implementation was delivered as incremental code in chat. The original spec (`Pasted text.txt`), old archives, later implementation messages, approval messages, screenshots and bug reports were reviewed. No access to the current VS Code checkout, Git state, database or running local application was available. No new application code was changed or executed during this handover.

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useLibrary } from "../context/LibraryContext.jsx";
 import { MediaCard } from "../components/Discovery.jsx";
@@ -20,6 +20,8 @@ import {
   ErrorState,
   EmptyState,
 } from "../components/UIState.jsx";
+
+const PAGE_SIZE = 15;
 
 function timestamp(value) {
   if (!value) return 0;
@@ -147,6 +149,8 @@ function LibraryCard({ item, view }) {
 
 export function LibraryPage({ view }) {
   const { items, loading, error, refresh } = useLibrary();
+  const [page, setPage] = useState(1);
+  const resultsRef = useRef(null);
 
   const isWatchedView = view === "watched";
 
@@ -214,7 +218,7 @@ export function LibraryPage({ view }) {
     [filtered],
   );
 
-  const visible = useMemo(() => {
+  const sorted = useMemo(() => {
     return [...filtered].sort((a, b) => {
       let result = 0;
 
@@ -273,7 +277,19 @@ export function LibraryPage({ view }) {
     });
   }, [filtered, sort, isWatchedView]);
 
+  const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const visible = sorted.slice(start, start + PAGE_SIZE);
+
+  function goToPage(next) {
+    setPage(next);
+    resultsRef.current.focus({ preventScroll: true });
+    resultsRef.current.scrollIntoView({ block: "start" });
+  }
+
   function resetFilters() {
+    setPage(1);
     setQuery("");
     setMediaType("all");
     setGenre("all");
@@ -320,7 +336,7 @@ export function LibraryPage({ view }) {
 
       <LibraryStatistics stats={statistics} view={view} />
 
-      <div className="library-filters">
+      <div className="library-filters" onChange={() => setPage(1)}>
         <input
           type="search"
           placeholder="Search your library..."
@@ -426,8 +442,17 @@ export function LibraryPage({ view }) {
         <LibraryStatistics stats={filteredStatistics} view={view} filtered />
       )}
 
-      <p className="muted result-count" role="status" aria-live="polite">
-        Showing {visible.length} of {library.length} titles
+      <p
+        className="muted result-count"
+        role="status"
+        aria-live="polite"
+        ref={resultsRef}
+        tabIndex={-1}
+      >
+        {visible.length > 0
+          ? `Showing ${start + 1}–${start + visible.length} of ${sorted.length}`
+          : "0"}{" "}
+        {hasActiveFilters && "matching "}{sorted.length === 1 ? "title" : "titles"}
       </p>
 
       {visible.length > 0 ? (
@@ -461,6 +486,28 @@ export function LibraryPage({ view }) {
             </Link>
           )}
         </EmptyState>
+      )}
+      {totalPages > 1 && (
+        <nav
+          className="pagination"
+          aria-label={isWatchedView ? "Watched pages" : "Watchlist pages"}
+        >
+          <button
+            disabled={currentPage === 1}
+            onClick={() => goToPage(currentPage - 1)}
+          >
+            Previous
+          </button>
+          <span aria-live="polite" aria-atomic="true">
+            Page {currentPage} of {totalPages}
+          </span>
+          <button
+            disabled={currentPage === totalPages}
+            onClick={() => goToPage(currentPage + 1)}
+          >
+            Next
+          </button>
+        </nav>
       )}
     </div>
   );
