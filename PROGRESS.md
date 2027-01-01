@@ -1,6 +1,12 @@
 # PROGRESS.md — Trcker development handover
 
-**Stage 7.2 is implemented and awaiting owner verification. Stage 7.3 has not started.** Historical M7–M9 references below and in the original handover instructions use the previous numbering.
+**Milestone 7 implementation is complete and awaiting owner verification.** Stage 7.2 was approved with the Detailed Grid and Poster Grid icons exchanged. The owner authorized finishing 7.3–7.5 together. Historical M7–M9 references below use the previous numbering.
+
+### Stages 7.3–7.5
+
+Wide Row retains portrait thumbnails and shows media type and tracking status. Poster Grid reveals scrollable controls without expanding the card. Both expose More actions for movies and series. Display preferences are saved independently for each layout in Watchlist and Watched. Reset affects only the active section and layout.
+
+Verification covered 55 server and 40 client tests, a production build and isolated Chrome checks with synthetic library data. Both sections and three layouts were checked at 1440, 1280, 1024, 768, 390 and 360px. Display controls, reload, scoped reset and poster menu focus were checked at desktop and phone widths. Physical touch and live artwork remain for owner review. Milestone 8 has not started.
 
 ### Stage 7.2 — Layout switcher
 
@@ -50,7 +56,7 @@ Do not reconstruct the whole project from the old archive. Compare these notes a
 | --- | --- |
 | 1–5 — Foundation through synchronization | Approved |
 | 6 — UI refinement | Confirmed movie rendering error fixed. Final owner verification not recorded |
-| 7 — Layout customization | Stage 7.2 awaiting review |
+| 7 — Layout customization | Implemented, awaiting owner review |
 | 8 — Advanced library management | Planned |
 | 9 — Faster media interactions | Planned |
 | 10 — Cinematic experience and watching insights | Planned |

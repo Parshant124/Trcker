@@ -4,7 +4,7 @@ import { useMediaActions } from "../hooks/useMediaActions.js";
 import { mediaPresentation } from "../utils/mediaPresentation.js";
 import { LibraryActionButton } from "./LibraryActionButton.jsx";
 
-export function MovieActions({ media, externalId, compact = false, onSync }) {
+export function MovieActions({ media, externalId, compact = false, showMore = false, onSync }) {
   const { findMovie } = useLibrary();
   const model = media ?? mediaPresentation(
     { mediaType: "movie", externalId },
@@ -14,6 +14,15 @@ export function MovieActions({ media, externalId, compact = false, onSync }) {
   const {
     busy, disabled, error, libraryError, toggleWatchlist, toggleWatched, sync, remove,
   } = useMediaActions(model, { onSync });
+
+  const management = movie && (
+    <>
+      <button disabled={disabled} onClick={sync}>Refresh metadata</button>
+      <button className="danger-button" disabled={disabled} onClick={remove}>
+        Delete from Library
+      </button>
+    </>
+  );
 
   return (
     <div
@@ -39,23 +48,12 @@ export function MovieActions({ media, externalId, compact = false, onSync }) {
         aria-pressed={watched}
       />
 
-      {movie && !compact && (
-        <>
-          <button
-            disabled={disabled}
-            onClick={sync}
-          >
-            Refresh metadata
-          </button>
-
-          <button
-            className="danger-button"
-            disabled={disabled}
-            onClick={remove}
-          >
-            Delete from Library
-          </button>
-        </>
+      {!compact && management}
+      {compact && showMore && movie && (
+        <details className="library-more-actions">
+          <summary>More actions</summary>
+          <div>{management}</div>
+        </details>
       )}
 
       {busy && (

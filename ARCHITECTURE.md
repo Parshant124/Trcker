@@ -18,6 +18,12 @@ The approved layout roadmap places local AI at M13. Earlier M7 references descri
 
 Each keyed LibraryPage reads `trcker.libraryLayout.watchlist` or `trcker.libraryLayout.watched` on mount. A missing key inherits the original `trcker.libraryLayout` value. Invalid or unavailable preferences default to Detailed Grid. Only explicit changes write the section key. If storage is blocked, selection still works within the mounted page. No layout change issues an API request.
 
+## Stages 7.3–7.5 — Library layouts and display preferences
+
+Wide Row uses a 2:3 thumbnail, metadata, status, progress and actions. On narrow screens those groups wrap into rows. Poster Grid uses a fixed footprint with the title over the poster. The same card reveals metadata and actions on hover or focus. A touch button focuses the details link. Overflow scrolls inside the reveal. Both layouts expose the existing movie and series management actions. The Detailed Grid keeps its original action set.
+
+`LibraryDisplaySettings.jsx` edits layout-specific settings held by LibraryPage. `libraryDisplay.js` validates the stored values under `trcker.display.<view>.<layout>`. Reset clears only the current key. A blocked write leaves settings usable in the mounted page. Automatic column counts for small, medium and large cards are six, five and four respectively. Explicit counts override automatic sizing until card size changes. Responsive CSS caps columns by available width. Wide Row uses thumbnail size instead. Preferences affect presentation only, independently of filtering, pagination, statistics and tracking.
+
 ## 1. Evidence and status conventions
 
 This is a reconstruction of the agreed architecture, not a fresh design or a source audit of the latest checkout. Sources: original user specification (`Pasted text.txt`, 2026-12-29), historical archives `watchlist-v0.1.zip`, `trcker-v0.1.1.zip`, `trcker-v0.2.zip`, `trcker-v0.2.1.zip` (latest available complete source), associated README and milestone discussions through the Milestone 6 bug report. The v0.2.1 archive was inspected for package manifests, routes, components, TMDB service, Vite config and tests. Later work was provided as incremental chat patches and applied/verified by the owner where approved. The latest working tree, exact Git history, lockfile, installed packages, `.env` and Atlas contents are not available here.

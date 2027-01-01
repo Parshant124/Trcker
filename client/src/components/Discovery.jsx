@@ -20,7 +20,7 @@ export async function getData(path, signal) {
 
 export { EpisodeProgress };
 
-export function MediaCard({ item, media, showQuickActions = false, showProgress = true }) {
+export function MediaCard({ item, media, settings, showQuickActions = false, showProgress = true }) {
   const [broken, setBroken] = useState(false);
   const { findMovie, findSeries } = useLibrary();
   const location = useLocation();
@@ -51,11 +51,11 @@ export function MediaCard({ item, media, showQuickActions = false, showProgress 
       <div className="media-info">
         <span className="tag">{isMovie ? "Movie" : "Series"}</span>
 
-        <MediaStatus media={model} />
+        {settings?.status !== false && <MediaStatus media={model} />}
         {showProgress && progress && (
           <EpisodeProgress title={model.item.title} progress={progress} />
         )}
-        <MediaMetadata media={model} />
+        <MediaMetadata media={model} settings={settings} />
       </div>
     </>
   );

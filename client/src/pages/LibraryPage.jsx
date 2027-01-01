@@ -24,6 +24,8 @@ import {
 
 import { LibraryLayoutSwitcher } from "../components/LibraryLayoutSwitcher.jsx";
 import { readLayout, saveLayout } from "../utils/libraryLayouts.js";
+import { LibraryDisplaySettings } from "../components/LibraryDisplaySettings.jsx";
+import { displayDefaults, displayStyle, readDisplay, saveDisplay } from "../utils/libraryDisplay.js";
 
 const PAGE_SIZE = 15;
 
@@ -80,12 +82,15 @@ function matchesProgress(item, status) {
   return progressStatus === statuses[status];
 }
 
-function LibraryCard({ item, view, layout }) {
+function LibraryCard({ item, view, layout, settings }) {
   const media = mediaPresentation(item, item);
   const { isMovie, progress, lastWatchedAt } = media;
   const isWatchedView = view === "watched";
   const compact = layout !== "cards";
   const card = useRef(null);
+  const showEpisodes = settings.episodes && progress;
+  const showDate = settings.lastWatched && lastWatchedAt;
+  const showMeta = (compact && showEpisodes) || settings.duration || showDate;
 
   return (
     <div className="library-item" ref={card}>
@@ -99,27 +104,33 @@ function LibraryCard({ item, view, layout }) {
           •••
         </button>
       )}
-      <MediaCard media={media} showProgress={!compact} />
-
-      <div className="library-card-meta combined-card-meta">
-        {compact && progress && (
-          <EpisodeProgress title={item.title} progress={progress} />
+      <div className="library-content">
+        <MediaCard
+          media={media}
+          settings={settings}
+          showProgress={!compact && settings.episodes}
+        />
+        {showMeta && (
+          <div className="library-card-meta combined-card-meta">
+            {compact && showEpisodes && (
+              <EpisodeProgress title={item.title} progress={progress} />
+            )}
+            {settings.duration && (
+              <DurationProgress media={media} showPending={!isWatchedView && !compact} />
+            )}
+            {showDate && (
+              <small className="muted">
+                Last watched: {new Date(lastWatchedAt).toLocaleDateString()}
+              </small>
+            )}
+          </div>
         )}
-        <DurationProgress media={media} showPending={!isWatchedView && !compact} />
-
-        {lastWatchedAt && (
-          <small className="muted">
-            Last watched:{" "}
-            {new Date(lastWatchedAt).toLocaleDateString()}
-          </small>
+        {isMovie ? (
+          <MovieActions media={media} compact showMore={compact} />
+        ) : (
+          <SeriesLibraryActions media={media} />
         )}
       </div>
-
-      {isMovie ? (
-        <MovieActions media={media} compact />
-      ) : (
-        <SeriesLibraryActions media={media} />
-      )}
     </div>
   );
 }
@@ -128,11 +139,24 @@ export function LibraryPage({ view }) {
   const { items, loading, error, refresh } = useLibrary();
   const [page, setPage] = useState(1);
   const [layout, setLayout] = useState(() => readLayout(view));
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [preferences, setPreferences] = useState(() => ({
+    [layout]: readDisplay(view, layout),
+  }));
+  const settings = preferences[layout];
   const resultsRef = useRef(null);
 
   function changeLayout(next) {
+    if (!preferences[next]) {
+      setPreferences({ ...preferences, [next]: readDisplay(view, next) });
+    }
     setLayout(next);
     saveLayout(view, next);
+  }
+
+  function changeDisplay(next) {
+    setPreferences({ ...preferences, [layout]: next ?? displayDefaults });
+    saveDisplay(view, layout, next);
   }
 
   const isWatchedView = view === "watched";
@@ -439,13 +463,37 @@ export function LibraryPage({ view }) {
           {hasActiveFilters && "matching "}{sorted.length === 1 ? "title" : "titles"}
         </p>
 
-        <LibraryLayoutSwitcher view={view} layout={layout} onChange={changeLayout} />
+        <div className="library-display-tools">
+          <button
+            type="button"
+            aria-expanded={settingsOpen}
+            aria-controls={settingsOpen ? "library-display" : undefined}
+            onClick={() => setSettingsOpen(!settingsOpen)}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path d="M3 7h4m6 0h8M3 17h8m6 0h4" />
+              <circle cx="10" cy="7" r="3" /><circle cx="14" cy="17" r="3" />
+            </svg>
+            Display
+          </button>
+          <LibraryLayoutSwitcher view={view} layout={layout} onChange={changeLayout} />
+        </div>
       </div>
 
+      {settingsOpen && (
+        <LibraryDisplaySettings layout={layout} settings={settings} onChange={changeDisplay} />
+      )}
+
       {visible.length > 0 ? (
-        <div className={`media-grid library-${layout}`}>
+        <div
+          className={`media-grid library-${layout}`}
+          style={displayStyle(settings)}
+          data-size={settings.size}
+          data-spacing={settings.spacing}
+          data-density={settings.density}
+        >
           {visible.map((item) => (
-            <LibraryCard key={item._id} item={item} view={view} layout={layout} />
+            <LibraryCard key={item._id} item={item} view={view} layout={layout} settings={settings} />
           ))}
         </div>
       ) : (

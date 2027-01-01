@@ -7,7 +7,7 @@ const layouts = [
     id: "cards",
     label: "Detailed Grid",
     views: bothViews,
-    path: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+    path: "M3 4h7v16H3z M14 4h7v16h-7z M3 16h7 M14 16h7",
   },
   {
     id: "list",
@@ -19,7 +19,7 @@ const layouts = [
     id: "posters",
     label: "Poster Grid",
     views: bothViews,
-    path: "M3 4h7v16H3z M14 4h7v16h-7z M3 16h7 M14 16h7",
+    path: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
   },
 ];
 
