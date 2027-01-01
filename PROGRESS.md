@@ -14,6 +14,12 @@ Watchlist and Watched cards now group two movie actions or three series actions 
 
 The library layout picker offers a poster grid, compact list and existing detailed cards (default). A shared localStorage preference applies to Watchlist and Watched. Chrome checks with mock data at 360, 768, 1100 and 1440px verified switching, keyboard reveal, and page and search retention. Physical touch interaction and live posters still need owner review. The build and 73 tests passed.
 
+### Approved series membership correction after Stage 7.1
+
+Option B supersedes the historical first-episode rule. Completed series leave Watchlist only when automatically tracked. In Progress and Caught Up series with watched episodes qualify automatically unless explicitly removed. Manual choices persist. Existing Watchlist entries are protected without a backfill, so previously auto-added entries need manual removal if unwanted. No tracking history is deleted.
+
+Seven isolated service tests cover progress, sync, newly released episodes, legacy membership and explicit choices. All 55 server and 32 client tests passed. Live Atlas verification remains pending. Stage 7.2 has not started.
+
 ### Stage 7.1 — Shared media presentation
 
 The three library layouts share metadata, status, episode and duration components and a derived card model. Discovery and library controls now use a common action hook and Library Context. Adding an unsaved series to Watchlist from discovery uses the existing context create-with-membership operation. This replaces the previous create-then-patch sequence. No server, schema, CSS, dependency or preference changes.

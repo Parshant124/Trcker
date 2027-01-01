@@ -70,6 +70,12 @@ const mediaSchema = new mongoose.Schema(
       default: false,
     },
 
+    // Series only. Missing on legacy records and movies.
+    watchlistSource: {
+      type: String,
+      enum: ["manual", "automatic", "removed"],
+    },
+
     isWatched: {
       type: Boolean,
       default: false,

@@ -71,16 +71,16 @@ The browser never receives TMDB credentials or MongoDB access. Backend and Vite 
 | --- | --- | --- |
 | Tracked unwatched movie/series | Yes | No |
 | Tracked watched movie / series with >=1 released watched episode | Yes | Yes |
-| Tracked completed or caught-up title | Yes | Yes |
+| Manually tracked completed or caught-up title | Yes | Yes |
 | Directly watched untracked movie | No | Yes |
-| Series first episode marked watched | Auto-enable Watchlist | Yes, if released |
+| Automatically tracked series with released history | Yes for In Progress or Caught Up, no for Completed | Yes |
 | Remove Watchlist flag after watching | No | Yes (history preserved) |
 | Reset all progress | Preserve Watchlist flag | No (if no eligible watched content left) |
 | Permanently delete | No | No; delete associated episodes |
 
 The raw `/library` collection can include records neither tracked nor watched, e.g. created during a failed action or after a reset/removal. Do not confuse raw records with visible library membership. Do not delete records as a side effect of resetting progress or removing membership.
 
-For series, use `progress.watchedEpisodes > 0`, never the top-level movie-specific `isWatched` flag. First-watched auto-tracking uses existing episode flags; a previously removed series with existing progress stays untracked when additional episodes are watched. After all flags are reset, a later first mark may auto-track again (current behavior from the service patch).
+For series, use `progress.watchedEpisodes > 0` for Watched. The owner-approved membership rule supersedes the original first-episode rule. Explicit additions and removals persist across completion, reset and sync until changed manually. Automatic membership follows released progress after writes and on reads, including when an episode reaches its air date. A full reset preserves the saved membership. Existing entries without a source keep their current membership. A legacy nonmember with no history can start automatic tracking on its first watched episode.
 
 ### Progress and time semantics
 
@@ -132,6 +132,7 @@ Original specification's illustrative schema used genre objects, date types, der
 | `voteCount` | Number >=0, default 0 |
 | `runtimeMinutes` | Number >=1 or null, default null; primarily movie |
 | `inWatchlist` | Boolean default false |
+| `watchlistSource` | Optional internal series field. `manual`, `automatic` or `removed`. Omitted from API responses. |
 | `isWatched` | Boolean default false; movie-specific |
 | `watchedAt` | Date or null, default null; movie-specific |
 | `seriesStatus` | String or null, default null; TMDB production status |

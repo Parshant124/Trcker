@@ -94,14 +94,29 @@ async function transaction(callback) {
   }
 }
 
+function seriesResponse(series, episodes, today = todayDate()) {
+  const progress = calculateProgress(episodes, series.seriesStatus, today);
+  const { watchlistSource, ...item } = series.toObject();
+
+  // Preserve explicit choices, legacy membership and membership on full reset.
+  if (watchlistSource === "automatic" && progress.watchedEpisodes > 0) {
+    item.inWatchlist = progress.status !== "Completed";
+  }
+  return { ...item, progress };
+}
+
 async function buildResponse(series, session = null) {
-  const episodes = await getEpisodes(series._id, session);
+  return seriesResponse(series, await getEpisodes(series._id, session));
+}
 
-  return {
-    ...series.toObject(),
-
-    progress: calculateProgress(episodes, series.seriesStatus),
-  };
+async function reconcileMembership(series, session) {
+  const result = await buildResponse(series, session);
+  if (series.inWatchlist !== result.inWatchlist) {
+    series.inWatchlist = result.inWatchlist;
+  }
+  if (series.isModified()) await series.save({ session });
+  result.updatedAt = series.updatedAt;
+  return result;
 }
 
 export function createSeriesLibrary({ tmdb }) {
@@ -349,22 +364,16 @@ export function createSeriesLibrary({ tmdb }) {
           );
         }
 
-        // Automatically track a series when
-        // its first episode is marked watched.
-        const previouslyWatched = episodes.some((episode) => episode.isWatched);
-
+        // Legacy records outside Watchlist with history may have been removed.
         if (
-          value &&
-          changed.length &&
-          !previouslyWatched &&
-          !series.inWatchlist
+          value && changed.length && !series.watchlistSource &&
+          !series.inWatchlist && !episodes.some((episode) => episode.isWatched)
         ) {
-          series.inWatchlist = true;
-          await series.save({ session });
+          series.watchlistSource = "automatic";
         }
 
         return {
-          ...(await buildResponse(series, session)),
+          ...(await reconcileMembership(series, session)),
 
           updatedEpisodes: changed.length,
         };
@@ -383,8 +392,9 @@ export function createSeriesLibrary({ tmdb }) {
         });
 
         if (existing) {
-          if (inWatchlist && !existing.inWatchlist) {
+          if (inWatchlist && existing.watchlistSource !== "manual") {
             existing.inWatchlist = true;
+            existing.watchlistSource = "manual";
             await existing.save();
           }
 
@@ -406,6 +416,7 @@ export function createSeriesLibrary({ tmdb }) {
                 ...seriesMetadata(snapshot.series),
 
                 inWatchlist,
+                watchlistSource: inWatchlist ? "manual" : "automatic",
                 isWatched: false,
                 watchedAt: null,
                 addedAt: new Date(),
@@ -451,7 +462,8 @@ export function createSeriesLibrary({ tmdb }) {
       };
 
       if (view === "watchlist") {
-        filter.inWatchlist = true;
+        // A stored future episode can become eligible without another write.
+        filter.$or = [{ inWatchlist: true }, { watchlistSource: "automatic" }];
       }
 
       const series = await Media.find(filter).sort({
@@ -483,15 +495,11 @@ export function createSeriesLibrary({ tmdb }) {
 
       const today = todayDate();
 
-      const results = series.map((item) => ({
-        ...item.toObject(),
+      const results = series.map((item) =>
+        seriesResponse(item, grouped.get(String(item._id)) || [], today),
+      );
 
-        progress: calculateProgress(
-          grouped.get(String(item._id)) || [],
-          item.seriesStatus,
-          today,
-        ),
-      }));
+      if (view === "watchlist") return results.filter((item) => item.inWatchlist);
 
       if (view === "watched") {
         return results.filter((item) => item.progress.watchedEpisodes > 0);
@@ -505,6 +513,7 @@ export function createSeriesLibrary({ tmdb }) {
         const series = await getSeries(id);
 
         series.inWatchlist = value;
+        series.watchlistSource = value ? "manual" : "removed";
         await series.save();
 
         return buildResponse(series);
@@ -569,12 +578,10 @@ export function createSeriesLibrary({ tmdb }) {
 
           series.set(seriesMetadata(snapshot.series));
 
-          await series.save({ session });
-
           const syncResult = await saveSnapshot(snapshot, series._id, session);
 
           return {
-            ...(await buildResponse(series, session)),
+            ...(await reconcileMembership(series, session)),
 
             syncResult,
           };
